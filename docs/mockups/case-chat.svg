@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="512" viewBox="0 0 1120 512" role="img" aria-labelledby="title description" font-family="Arial, Helvetica, sans-serif">
+<title id="title">Case chat · DEMO-42</title>
+<desc id="description">Local rules return two process start records for LAB-02. The case lists separate next steps for LAB-01 and LAB-02.</desc>
+<defs>
+<linearGradient id="header" x2="1" y2="0"><stop stop-color="#211c48"/><stop offset="0.62" stop-color="#181534"/><stop offset="1" stop-color="#352046"/></linearGradient>
+<linearGradient id="signal"><stop stop-color="#6ceaff"/><stop offset=".55" stop-color="#ab87ff"/><stop offset="1" stop-color="#ff79b5"/></linearGradient>
+<pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#373257"/></pattern>
+</defs>
+<rect x="0" y="0" width="1120" height="512" rx="19" fill="#0d0c20" stroke="none"/>
+<rect x="1" y="1" width="1118" height="87" rx="18" fill="url(#header)" stroke="none"/>
+<rect x="1" y="62" width="1118" height="26" rx="0" fill="url(#header)" stroke="none"/>
+<rect x="30" y="21" width="46" height="46" rx="12" fill="#312956" stroke="#514581"/>
+<g transform="translate(39 30) scale(1.1666666666666667)" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H9l-6 4Z M7 9h10 M7 13h6" stroke="#65eaff" stroke-width="1.9" fill="none"/>
+</g>
+<text x="94" y="55" fill="#f5f4ff" font-size="31" font-weight="700" text-anchor="start" letter-spacing="0">Case chat</text>
+<text x="775" y="52" fill="#f5f4ff" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">DEMO-42</text>
+<rect x="896" y="27" width="193" height="34" rx="17" fill="#482340" stroke="none"/>
+<text x="992.5" y="50" fill="#ff88ce" font-size="17" font-weight="600" text-anchor="middle" letter-spacing="0">Synthetic demo</text>
+<rect x="0" y="87" width="1120" height="2" rx="0" fill="url(#signal)" stroke="none"/>
+<circle cx="46" cy="132" r="6" fill="#69efc4"/>
+<text x="63" y="139" fill="#69efc4" font-size="21" font-weight="600" text-anchor="start" letter-spacing="0">Local rules</text>
+<text x="1082" y="139" fill="#bab6d8" font-size="18" font-weight="400" text-anchor="end" letter-spacing="0">History stays in this tab</text>
+<rect x="35" y="164" width="1050" height="128" rx="12" fill="#14132c" stroke="#3d365d"/>
+<rect x="35" y="181" width="4" height="22" rx="2" fill="#bea8ff" stroke="none"/>
+<text x="57" y="200" fill="#bea8ff" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Process starts host:LAB-02</text>
+<text x="58" y="240" fill="#f5f4ff" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">LAB-02 · 2026-01-01T00:00:30Z · process_start [mde:3]</text>
+<text x="58" y="270" fill="#f5f4ff" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">LAB-02 · 2026-01-01T00:00:31Z · process_start [crowdstrike:2]</text>
+<rect x="35" y="309" width="1050" height="128" rx="12" fill="#14132c" stroke="#3d365d"/>
+<rect x="35" y="326" width="4" height="22" rx="2" fill="#bea8ff" stroke="none"/>
+<text x="57" y="345" fill="#bea8ff" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Next steps</text>
+<text x="58" y="385" fill="#f5f4ff" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">LAB-01 · Check for execution</text>
+<text x="58" y="415" fill="#f5f4ff" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">LAB-02 · Review the process tree</text>
+<text x="39" y="482" fill="#65eaff" font-size="19" font-weight="600" text-anchor="start" letter-spacing="0">Which hosts?</text>
+<text x="211" y="482" fill="#65eaff" font-size="19" font-weight="600" text-anchor="start" letter-spacing="0">Process starts</text>
+<text x="395" y="482" fill="#65eaff" font-size="19" font-weight="600" text-anchor="start" letter-spacing="0">Journal</text>
+<text x="507" y="482" fill="#65eaff" font-size="19" font-weight="600" text-anchor="start" letter-spacing="0">Next steps</text>
+<g transform="translate(1057 464) scale(1)" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16 M13 5l7 7-7 7" stroke="#65eaff" stroke-width="1.9" fill="none"/>
+</g>
+</svg>
