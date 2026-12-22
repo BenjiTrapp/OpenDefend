@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#181038"/><stop offset=".47" stop-color="#5a2160"/><stop offset=".59" stop-color="#c34583"/>
+      <stop offset=".6" stop-color="#271856"/><stop offset="1" stop-color="#141132"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#ff9957"/><stop offset="1" stop-color="#ff208c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffce76"/><stop offset=".5" stop-color="#ff668b"/><stop offset="1" stop-color="#fe299e"/>
+    </linearGradient>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop stop-color="#141132" stop-opacity="0"/><stop offset="1" stop-color="#141132"/>
+    </linearGradient>
+    <clipPath id="bands"><path d="M0 0H300V78H0ZM0 81H300V92H0ZM0 96H300V105H0ZM0 111H300V119H0ZM0 126H300V132H0ZM0 141H300V146H0Z"/></clipPath>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H300V260H0Z"/>
+  <circle cx="150" cy="93" r="141" fill="url(#halo)"/>
+  <g stroke="#c7ccff" stroke-linecap="round">
+    <path d="M31 48h.5m11 32h1m-13 18h.6m-15-71h.5m54-15h.8m12 18h.5m21-18h1m79 4h.5m32 10h.5m42-10h1m22 27h.7m-24 28h.5m18 21h1"/>
+    <path d="M58 44v8m-4-4h8m183-10v6m-3-3h6M16 65v5m-2-2.5h4" opacity=".8"/>
+  </g>
+  <circle cx="150" cy="101" r="79" fill="url(#sun)" clip-path="url(#bands)"/>
+  <path fill="#392369" stroke="#fe7cc5" stroke-width=".8" d="M-5 107l36-14 40 33 11-5 51 31h57l39-29 8 4 25-23 23 14 32-19v64H-5Z"/>
+  <path fill="#201840" stroke="#a56dfa" d="M-4 94l47 33 18-3 49 34H-4Zm308 3-36 29-20-4-59 36h115Z"/>
+  <path stroke="#7155cb" d="M0 109l43 18-28-14 34 31 12-20 1 32m206-30-13 29 28-29-35-4-26 35"/>
+  <path fill="#151039" d="M0 126l61 20 10-4 42 17H0Zm300 5-71 17-28 11h99Z"/>
+  <path stroke="#fa68e1" d="M0 158h300"/>
+  <path stroke="#8164ed" stroke-opacity=".62" d="M0 163h300M0 171h300M0 184h300M0 203h300M0 233h300M150 158v102m-12-102-88 102m76-102L0 225m111-67L0 190m89-32L0 173m162-15 88 102m-76-102 126 67m-111-67 111 32m-89-32 89 15"/>
+  <path fill="url(#fade)" d="M0 157H300V260H0Z"/>
+</svg>

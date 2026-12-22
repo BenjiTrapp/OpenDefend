@@ -3,6 +3,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.cli.main import main
 
+if sys.argv[1:2] == ['init'] and (len(sys.argv) < 3 or len(sys.argv[2]) != 64):
+    from src.cli.initialize import main
+    raise SystemExit(main(sys.argv[2:]))
+
+from src.shared.runtime import activate
+activate()
+from src.cli.main import main
 main()

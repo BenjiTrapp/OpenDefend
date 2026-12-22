@@ -136,3 +136,21 @@ test('Evidence demo draws a case-scoped snapshot automatically',()=>{
   assert.ok(lines.some(x=>x.includes('LAB-01')))
   assert.ok(lines.some(x=>x.includes(sha256)))
 })
+
+test('Cases without samples survive backup without generating drafts',()=>{
+  const records=merge([],[{case_id:'INC-2'}])
+  assert.equal(records[0].sha256,'')
+  assert.deepEqual(records[0].drafts,{})
+  assert.deepEqual(merge([],JSON.parse(JSON.stringify(records))),records)
+  assert.throws(()=>merge([],[{case_id:'INC-2',production:{sha256:'',events:[]}}]))
+  assert.throws(()=>merge([],[{case_id:'INC-2',sha256:'invalid'}]))
+  assert.throws(()=>merge(records,[{case_id:'INC-2',sha256}]))
+})
+
+test('Local sample hash uses file bytes and enables drafts',async()=>{
+  const {sampleHash}=require('../web/workspace')
+  const hash=await sampleHash(new Blob(['abc']))
+  assert.equal(hash,'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+  const [record]=merge([],[{case_id:'INC-3',sha256:hash}])
+  assert.ok(record.drafts['sigma.yml'].includes(hash))
+})

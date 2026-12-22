@@ -5,13 +5,18 @@ const key = 'opendefend.v1'
 const kb=typeof module==='undefined'?knowledge:require('./knowledge')
 const pages = ['Cases','Investigations','Malware Lab','Findings','Evidence','Threat Hunting','Detection Engineering','TTPs & Hardening','BloodHound','Deception']
 const paths = ['M3 5h7l2 3h9v12H3Z','M3 12h5l3-8 4 16 3-8h3','M9 3h6m-5 0v7L4 20h16l-6-10V3M8 14h8','M4 20V4h15l-3 5 3 5H4','M5 3h14v18H5ZM9 8h6M9 12h6M9 16h3','M17 17l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0','M8 5L2 12l6 7m8-14 6 7-6 7']
-pages.push('Evidence graph','Case chat')
+pages.push('Evidence graph','Case chat','MCP tools','Settings')
 const priorities = ['Unrated','High','Medium','Low']
 const states = ['Open','In review','Closed']
 const now = () => new Date().toISOString()
 const validHash = h => typeof h==='string' && /^[a-f0-9]{64}$/i.test(h)
 paths.push('M3 4h8v16H3ZM13 4h8v16h-8Z','M3 4h6v6H3ZM15 14h6v6h-6ZM9 7h9v7','M12 3l9 4v6q0 5-9 9-9-4-9-9V7Z')
 paths.push('M5 5h4v4H5ZM15 3h4v4h-4ZM13 16h4v4h-4ZM9 7l6-2M7 9l8 7','M3 4h18v13H9l-6 4Z')
+paths.push('M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4','M8 3v5m8-5v5M5 8h14v4a7 7 0 0 1-14 0zM12 19v3')
+async function sampleHash(file){
+  const digest=await globalThis.crypto.subtle.digest('SHA-256',await file.arrayBuffer())
+  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('')
+}
 function check(ok){if(!ok) throw Error('Invalid case format or conflicting SHA-256.')}
 function normalize(c){
   // Migrate old labels without changing analyst-authored evidence.
@@ -19,20 +24,29 @@ function normalize(c){
   if(c) c={...c,priority:legacy.get(c.priority)||c.priority,status:legacy.get(c.status)||c.status}
   check(c && (!c.artifacts || (typeof c.artifacts==='object' && !Array.isArray(c.artifacts))))
   check(!c.created_utc || typeof c.created_utc==='string')
-  check(c && typeof c.case_id==='string' && c.case_id.trim() && validHash(c.sha256))
+  check(c && typeof c.case_id==='string' && c.case_id.trim() && (c.sha256==null || c.sha256==='' || validHash(c.sha256)))
+  c.sha256=c.sha256??''
   const p = c.production
   if(p!=null){
-    check(p.sha256?.toLowerCase()===c.sha256.toLowerCase() && Array.isArray(p.events))
+    check(c.sha256 && p.sha256?.toLowerCase()===c.sha256.toLowerCase() && Array.isArray(p.events))
     for(const e of p.events) check(e && ['host','kind','utc'].every(k=>typeof e[k]==='string' && e[k].trim()) && Number.isInteger(e.line) && (e.source===undefined || typeof e.source==='string') && (e.action===undefined || typeof e.action==='string'))
   }
   check(!c.notes || (Array.isArray(c.notes) && c.notes.every(n=>n && typeof n.text==='string' && typeof n.at==='string')))
   check(!c.next_steps || (Array.isArray(c.next_steps) && c.next_steps.every(x=>typeof x==='string')))
   check(c.assessments===undefined || Array.isArray(c.assessments))
   const assessments=(c.assessments||[]).map(a=>kb.record(a.id,a.status,a.text,a.at))
-  check(['journal','inventory'].every(k=>c[k]===undefined||Array.isArray(c[k])))
-  if(c.journal) check(c.journal.every(e=>e && e.sha256===c.sha256.toLowerCase() &&
+  check(['journal','inventory','lab_reports','tasks'].every(k=>c[k]===undefined||Array.isArray(c[k])))
+  if(c.journal) check(c.journal.every(e=>e && (e.sha256===c.sha256.toLowerCase() || (e.sha256==='' && e.scope==='case')) &&
     ['reversing','forensics'].includes(e.type) && ['time','tool','analyst','version','action','location','observation','limitations'].every(k=>typeof e[k]==='string'&&e[k].trim())))
-  return {assessments,journal:c.journal||[],inventory:c.inventory||[],drafts:drafts(c.sha256),case_id:c.case_id.trim(),sha256:c.sha256.toLowerCase(),created_utc:c.created_utc||now(),
+  for(const t of c.tasks||[])check(t&&typeof t.owner==='string'&&typeof t.action==='string'&&typeof t.at==='string'&&(!t.done||typeof t.done==='string'))
+  for(const r of c.lab_reports||[]){
+    check(r && validHash(r.report_sha256) && validHash(c.sha256) && r.sha256===c.sha256.toLowerCase() &&
+      ['tdc','ghidra','rea'].includes(r.type) && typeof r.source==='string' && typeof r.at==='string' && r.analysis)
+    const a=r.analysis
+    if(r.type==='tdc')check(Array.isArray(a.signals)&&a.signals.every(x=>x&&Array.isArray(x.refs))&&Array.isArray(a.types)&&a.types.every(Array.isArray))
+    if(r.type==='ghidra')check(Array.isArray(a.networkImports)&&Array.isArray(a.imports))
+  }
+  return {assessments,lab_reports:c.lab_reports||[],tasks:c.tasks||[],journal:c.journal||[],inventory:c.inventory||[],drafts:drafts(c.sha256),case_id:c.case_id.trim(),sha256:c.sha256.toLowerCase(),created_utc:c.created_utc||now(),
     production:p??null,artifacts:c.artifacts||{},next_steps:c.next_steps||[],
     priority:priorities.includes(c.priority)?c.priority:priorities[0],
     status:states.includes(c.status)?c.status:states[0],notes:c.notes||[]}
@@ -48,10 +62,10 @@ function merge(old, incoming){
     const i=result.findIndex(x=>x.case_id===c.case_id)
     if(i<0){result.push(c); continue}
     const prev=result[i]
-    check(prev.sha256===c.sha256)
-    if(prev.inventory.length || prev.production || Object.keys(prev.artifacts).length || c.notes.length || c.assessments.length)
+    check(prev.sha256 && prev.sha256===c.sha256)
+    if(prev.inventory.some(x=>x?.source!=='Local fingerprint') || prev.production || Object.keys(prev.artifacts).length || c.notes.length || c.assessments.length)
       throw Error('Case ID already in use. Choose a new ID for another run.')
-    result[i]={...c,journal:[...prev.journal,...c.journal.filter(e=>!prev.journal.some(old=>old.time===e.time&&old.analyst===e.analyst&&old.observation===e.observation&&old.location===e.location&&old.action===e.action&&old.tool===e.tool&&old.version===e.version&&old.limitations===e.limitations&&old.type===e.type))],assessments:prev.assessments,notes:prev.notes,status:prev.status,priority:prev.priority}
+    result[i]={...c,inventory:[...prev.inventory,...c.inventory],lab_reports:[...prev.lab_reports,...c.lab_reports],tasks:[...prev.tasks,...c.tasks],journal:[...prev.journal,...c.journal.filter(e=>!prev.journal.some(old=>old.time===e.time&&old.analyst===e.analyst&&old.observation===e.observation&&old.location===e.location&&old.action===e.action&&old.tool===e.tool&&old.version===e.version&&old.limitations===e.limitations&&old.type===e.type))],assessments:prev.assessments,notes:prev.notes,status:prev.status,priority:prev.priority}
   }
   return result
 }
@@ -84,9 +98,9 @@ function answer(c,question){
   const q=question.toLowerCase().trim().replace(/[?!]+$/, '')
   const requested=q.match(/(?:^|\s)(?:host:|host |on |for |device )\s*([^\s?]+)/)?.[1]
   if(/journal|revers|forensic/.test(q)) return (c.journal||[]).map(e=>[e.time,e.tool,e.location,e.observation,e.limitations].join(' · ')).join('\n')||'No journal entries.'
-  if(/next|steps/.test(q)) return c.next_steps.join('\n')||'No next steps recorded.'
+  if(/next|steps/.test(q)) return [...c.next_steps,...(c.tasks||[]).filter(t=>!t.done).map(t=>t.owner+' · '+t.action)].join('\n')||'No next steps recorded.'
   if(/ttp|technique|atlas/.test(q)) return c.assessments.map(a=>a.id+' · '+a.status+' · '+a.text).join('\n')||'No assessments recorded.'
-  if(/\blab(?!-)|tdc|\brea\b/.test(q)) return Object.entries(c.artifacts).map(([k,v])=>k+' · '+JSON.stringify(v)).join('\n')||'No lab reports recorded.'
+  if(/\blab(?!-)|tdc|\brea\b/.test(q)) return [...Object.entries(c.artifacts).map(([k,v])=>k+' · '+JSON.stringify(v)),...(c.lab_reports||[]).map(r=>r.type+' · '+(r.type==='tdc'?r.analysis.candidates+' periodic groups in '+r.analysis.events+' events':r.analysis.observation)+' · '+r.report_sha256)].join('\n')||'No lab reports recorded.'
   if(!/host|device|system|process|start|execut|match|time|when|source|evidence/.test(q))
     return 'Ask about hosts, process starts, timestamps, sources, lab reports, TTPs or next steps.'
   if(!events) return 'No production data.'
@@ -117,7 +131,7 @@ level: informational`
 function evidencePages(c){
   const blocks=[
     ['Source hashes', c.production?.sources||c.production?.csv_sha256],
-    ['Production events', c.production?.events],['Lab reports', c.artifacts],
+    ['Production events', c.production?.events],['Lab reports', c.artifacts],['Lab analysis', c.lab_reports],
     ['Input inventory',c.inventory],['Journal',c.journal],['Findings',c.notes],['Assessments',c.assessments]
   ]
   const lines=[]
@@ -141,16 +155,16 @@ function bindEvidence(c){
   const canvas=$('#capture')
   const ctx=canvas.getContext('2d')
   function paint(){
-    ctx.fillStyle='#f3f6fa'
+    ctx.fillStyle='#0b0a1c'
     ctx.fillRect(0,0,1320,1080)
-    ctx.fillStyle='#102535'
+    ctx.fillStyle='#211942'
     ctx.fillRect(0,0,1320,165)
     ctx.font='20px monospace'
-    ctx.fillStyle='#94f2dc'
-    const labels=['OpenDefend  /  EVIDENCE  /  '+(index+1)+' of '+pages.length,'Case  '+JSON.stringify(c.case_id),'SHA-256  '+c.sha256,captured]
+    ctx.fillStyle='#60ebff'
+    const labels=['OpenDefend  /  EVIDENCE  /  '+(index+1)+' of '+pages.length,'Case  '+JSON.stringify(c.case_id),'SHA-256  '+(c.sha256||'Not provided'),captured]
     labels.forEach((s,i)=>ctx.fillText(s,40,36+i*35,1240))
     pages[index].forEach((line,i)=>{
-      ctx.fillStyle=line.startsWith('##')?'#00675e':'#172c40'
+      ctx.fillStyle=line.startsWith('##')?'#ff91da':'#f4f2ff'
       ctx.fillText(line,40,208+i*28,1240)
     })
     ctx.fillText('Derived evidence view. Verify against original files.',40,1055)
@@ -160,7 +174,7 @@ function bindEvidence(c){
     $('#capSave').onclick=()=>{
       const a=document.createElement('a')
       a.href=canvas.toDataURL('image/png')
-      a.download='evidence-'+c.sha256.slice(0,12)+'-'+(index+1)+'.png'
+      a.download='evidence-'+(c.sha256.slice(0,12)||'no-hash')+'-'+(index+1)+'.png'
       a.click()
     }
   }
@@ -169,6 +183,7 @@ function bindEvidence(c){
   paint()
 }
 function drafts(sha){
+  if(sha==='') return {}
   const files={'sigma.yml':rule(sha)}
   for(const [id,[,suffix]] of Object.entries(platforms)) files[id+'.'+suffix]=hunt(sha,id)
   return files
@@ -201,10 +216,13 @@ function searchCatalog(data,query,relations=false){
   }
   return hits
 }
-if(typeof module!=='undefined') module.exports={evidencePages,drafts,answer,platforms,validateFeed,searchCatalog,merge,hunt,rule,handoff}
+if(typeof module!=='undefined') module.exports={sampleHash,evidencePages,drafts,answer,platforms,validateFeed,searchCatalog,merge,hunt,rule,handoff}
 else start()
 function start(){
   let records=[], selected=0, page=0, locked=false
+  if(location.hash==='#lab')page=2
+  if(location.hash==='#settings') page=12
+  if(location.hash==='#mcp') page=13
   const notice = text => $('#notice').textContent=text
   const demo=['#demo','#demo-graph','#demo-chat','#demo-evidence'].includes(location.hash)
   if(demo){
@@ -324,30 +342,145 @@ function start(){
         <button>Save to case</button></form>`:''))
     }).join('')+'</section>'
   }
-  const chats=new Map()
+  const chats=new Map(), readings=new Map()
+  let provider='local', model='', catalog={providers:[],actions:[]}
+  const providerName=id=>({local:'Local rules',aws_bedrock:'AWS Bedrock',openai:'OpenAI',claude:'Claude Code',
+    opencode:'OpenCode',custom:'Custom endpoint',xai:'xAI'}[id]||id.charAt(0).toUpperCase()+id.slice(1))
+  async function integration(route,data={}){
+    if(demo || location.protocol!=='http:') throw Error('Use bin/opendefend-start outside demo mode.')
+    const response=await fetch('/integration/'+route,{method:'POST',credentials:'omit',redirect:'error',referrerPolicy:'same-origin',
+      headers:{'X-OpenDefend':'integration','Content-Type':'application/json'},body:JSON.stringify(data)})
+    const output=await response.json()
+    if(!response.ok) throw Error(output.message||'Integration unavailable.')
+    return output
+  }
+  let selectedTools, tabKey=''
+  function bindSettings(){
+    const direct=page===13
+    setupWizard($('#setupRoot'),{integration,direct,current:provider,currentModel:model,selectedTools,hasKey:!!tabKey,
+      offline:demo||location.protocol!=='http:',
+      finish(next,identifier,tools,key){
+        tabKey=key||(next===provider?tabKey:'')
+        provider=next
+        model=identifier
+        selectedTools=tools
+        notice(direct?'MCP selection applied to this tab.':'Settings applied to this tab · '+providerName(provider))
+        page=records.length?(direct?2:11):0
+        render()
+      }})
+  }
+  function mcpPanel(){
+    return panel('MCP · local tools','<div id="actions" class="line"></div><p id="mcpStatus" role="status"></p><div id="readings"></div>')
+  }
+  async function bindMcp(c){
+    const actions=$('#actions'), status=$('#mcpStatus'), results=$('#readings')
+    const rows=readings.get(c.case_id)||[]
+    readings.set(c.case_id,rows)
+    function paint(){
+      results.innerHTML=rows.map((r,i)=>'<details><summary>'+esc(r.source+' · '+r.at)+'</summary><pre>'+esc(r.text)+
+        '</pre><button data-note="'+i+'">Save as unverified finding</button></details>').join('')
+      results.querySelectorAll('[data-note]').forEach(button=>button.onclick=()=>{
+        const r=rows[Number(button.dataset.note)]
+        c.notes.unshift({at:now(),text:'Unverified MCP output · '+r.source+' · '+r.at+'\n'+r.text})
+        save(records)
+        button.disabled=true
+      })
+    }
+    paint()
+    try{
+      catalog=await integration('settings')
+      if(actions!==$('#actions')) return
+      status.textContent=catalog.actions.some(a=>!selectedTools||selectedTools.has(a.server))?'Results stay in this tab unless saved. Verify source, scope and time.':'No adapters configured. See Settings.'
+      for(const action of catalog.actions){
+        if(action.report)continue
+        if(selectedTools&&!selectedTools.has(action.server)) continue
+        const button=document.createElement('button')
+        button.textContent=action.server+' / '+action.tool+(action.hash?' · SHA-256':'')
+        const unavailable=catalog.servers.find(s=>s.name===action.server)?.missing
+        button.disabled=unavailable||(action.hash&&!c.sha256)
+        if(unavailable) button.textContent+=' · See Settings'
+        actions.append(button)
+        button.onclick=async()=>{
+          if(action.hash&&!confirm('Send the case SHA-256 to '+action.server+' for '+action.tool+'?')) return
+          button.disabled=true
+          status.textContent='Requesting '+action.tool+'…'
+          try{
+            const request={server:action.server,tool:action.tool}
+            if(action.hash) request.sha256=c.sha256
+            const output=await integration('mcp',request)
+            rows.unshift({source:action.server+' / '+action.tool,at:now(),text:output.text})
+            rows.splice(10)
+            status.textContent='Received unverified tool output. No model request was made.'
+            paint()
+          }catch(err){status.textContent=err.message}
+          finally{button.disabled=false}
+        }
+      }
+    }catch(err){status.textContent=err.message}
+  }
   function chatView(c){
-    return panel('Case chat · local, rule-based',
-      '<p>Answers use this case only. History stays in this tab.</p>'+
+    return panel('Case chat · '+esc(providerName(provider)+' '+model),
+      '<p>History stays in this tab. Choose a provider in Settings. Each model request is independent.</p>'+
       '<div class="line">'+['Which hosts?','Process starts','TTPs','Lab','Journal','Next steps'].map(x=>'<button data-ask="'+x+'">'+x+'</button>').join('')+'</div>'+
-      '<div id="messages" role="log"></div><form class="line" id="ask"><input required maxlength="300" aria-label="Ask about this case" placeholder="Process starts host:LAB-02"><button class="primary">Ask</button></form>')
+      '<div id="messages" role="log"></div><form class="line" id="ask"><input required maxlength="4000" aria-label="Ask about this case" placeholder="Ask a question"><button class="primary">'+(provider==='local'?'Ask':'Review request')+'</button></form>'+
+      (provider==='local'?'':`<form id="review" hidden><label>Review and redact before sending to ${esc(providerName(provider))}<textarea id="prompt" rows="9" required maxlength="48000"></textarea></label>
+        <p>Only send approved, sanitized text. No raw evidence, identifiers or credentials. CLI clients may retain prompts. Usage may be billed.</p>
+        <button class="primary">Approve and send</button> <button type="button" id="discard">Cancel</button></form>`))+
+        (demo?'':mcpPanel())
   }
   function bindChat(c){
     const history=chats.get(c.case_id)||[]
     chats.set(c.case_id,history)
+    const log=$('#messages')
     function paint(){
-      const log=$('#messages')
-      log.innerHTML=history.map(q=>'<p class="question">'+esc(q)+'</p><p class="reply">'+esc(answer(c,q))+'</p>').join('')
+      log.innerHTML=history.map(item=>'<p class="question">'+esc(item.question)+'</p><p class="reply">'+esc(item.reply)+'</p>'+(item.analysis?'<button data-hypothesis="'+history.indexOf(item)+'">Save as hypothesis</button>':'')).join('')
+      log.querySelectorAll?.('[data-hypothesis]').forEach(button=>button.onclick=()=>{
+        const item=history[Number(button.dataset.hypothesis)]
+        c.notes.unshift({at:now(),text:'AI hypothesis · '+item.reply})
+        save(records)
+        button.disabled=true
+      })
       log.scrollTop=log.scrollHeight
     }
     function ask(q){
       if(!q.trim()) return
-      history.push(q.trim())
+      if(provider!=='local'){
+        $('#prompt').value=q.trim()+'\n\nCase summary (counts only): '+JSON.stringify({
+          priority:c.priority,status:c.status,productionEvents:c.production?.events.length??null,
+          findings:c.notes.length,journalEntries:c.journal.length,tdcReport:!!c.artifacts.tdc,reaReport:!!c.artifacts.rea})
+        $('#review').hidden=false
+        return
+      }
+      history.push({question:q.trim(),reply:answer(c,q)})
       if(history.length>30) history.shift()
       paint()
+    }
+    if(provider!=='local'){
+      const review=$('#review'), send=review.querySelector('.primary')
+      $('#discard').onclick=()=>{review.hidden=true;review.reset()}
+      review.onsubmit=async e=>{
+        e.preventDefault()
+        if(send.disabled) return
+        const prompt=$('#prompt').value
+        const label=providerName(provider)+' '+model
+        const item={question:prompt,reply:label+' · Waiting…'}
+        history.push(item)
+        if(history.length>30) history.shift()
+        send.disabled=true
+        review.hidden=true
+        paint()
+        try{
+          const reply=await integration('chat',{provider,model,prompt,...(tabKey?{tabKey}:{})})
+          item.reply=label+' · Verify before use\n'+reply.text
+          item.analysis=reply.text
+        }catch(err){item.reply=label+' · '+err.message}
+        finally{send.disabled=false;paint()}
+      }
     }
     $('#ask').onsubmit=e=>{e.preventDefault();ask($('#ask input').value);e.target.reset()}
     document.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>ask(b.dataset.ask))
     paint()
+    if(!demo) bindMcp(c)
   }
   function graphView(c){
     return panel('Evidence graph · Production',!c.production?'No production data.':!c.production.events.length?'No hash matches.':
@@ -377,19 +510,19 @@ function start(){
       const height=Math.max(120,list.length*76)
       const mid=height/2
       const node=(x,y,w,label,color)=>`<rect x="${x}" y="${y-22}" width="${w}" height="44" rx="8" fill="${color}"/><text x="${x+w/2}" y="${y+5}" fill="white" text-anchor="middle">${esc(label)}</text>`
-      let svg=node(8,mid,144,c.sha256.slice(0,12)+'…','#172c40')
+      let svg=node(8,mid,144,c.sha256.slice(0,12)+'…','#392251')
       const sources=new Set(list.map(x=>x.source))
       for(const source of sources){
         const first=list.findIndex(x=>x.source===source)
         const y=(first+list.filter(x=>x.source===source).length/2)*76
-        svg+=`<path d="M152 ${mid} C205 ${mid} 180 ${y} 230 ${y}" stroke="#60839a" fill="none"/>`+node(230,y,136,source,'#315a76')
+        svg+=`<path d="M152 ${mid} C205 ${mid} 180 ${y} 230 ${y}" stroke="#9278eb" fill="none"/>`+node(230,y,136,source,'#382875')
         list.forEach((g,i)=>{
           if(g.source!==source) return
           const end=38+i*76
           const starts=g.events.filter(e=>e.kind==='process_start').length
-          svg+=`<path d="M366 ${y} C415 ${y} 395 ${end} 460 ${end}" stroke="#60839a" fill="none"/>
+          svg+=`<path d="M366 ${y} C415 ${y} 395 ${end} 460 ${end}" stroke="#9278eb" fill="none"/>
             <g role="button" tabindex="0" data-host="${i}" aria-label="${esc(g.host)}"><title>${esc(g.host)}</title>
-            ${node(460,end,250,g.host.length>24?g.host.slice(0,23)+'…':g.host,starts?'#00675e':'#625176')}
+            ${node(460,end,250,g.host.length>24?g.host.slice(0,23)+'…':g.host,starts?'#1a4166':'#623258')}
             <text x="585" y="${end+36}" font-size="12" text-anchor="middle">${g.events.length} reports · ${starts} process start reports</text></g>`
         })
       }
@@ -409,23 +542,334 @@ function start(){
     $('#next').onclick=()=>{offset+=8;draw()}
     draw()
   }
+  function labControls(tool){
+    const link=tool==='tdc'?'<a href="http://127.0.0.1:9000/" target="_blank" rel="noopener noreferrer">Open dashboard ↗</a>':''
+    if(location.protocol!=='http:')return '<a href="http://127.0.0.1:8765/#lab" rel="noopener noreferrer" target="_blank">Open local lab ↗</a>'
+    return `<div class="line"><button class="primary" data-launch="${tool}">Start ${tool.toUpperCase()}</button>${link}
+      <span role="status">Local launch only. No case or sample is sent.</span></div>`
+  }
+  async function launchLab(button){
+    const status=button.parentElement.querySelector('[role=status]')
+    if(location.protocol!=='http:'){
+      status.textContent='Use bin/opendefend-start on loopback to launch tools.'
+      return
+    }
+    button.disabled=true
+    status.textContent='Starting…'
+    try{
+      const response=await fetch('/lab/'+button.dataset.launch+'/start',{
+        method:'POST',headers:{'X-OpenDefend':'launch'},credentials:'omit',redirect:'error',referrerPolicy:'same-origin'
+      })
+      status.textContent=(await response.json()).message
+    }catch{
+      status.textContent='Launch unavailable. Restart with bin/opendefend-start on loopback.'
+    }finally{button.disabled=false}
+  }
+  function labView(c){
+    const cards=[
+      ['tdc','Network behavior','Analyze traffic from a recorded run.','<button type="button" id="runs">Find TDC runs</button><div id="runPicker"></div>'],
+      ['ghidra','Ghidra','Read existing program metadata and flag networking imports.',
+        '<button type="button" id="ghidraStatus">Check Ghidra MCP</button><div id="ghidraActions"></div><details><summary>Connect a program</summary><p>In Script Manager run <a download href="ghidra/OpenDefendReport.java">OpenDefendReport.java</a> on an already imported program. Save a new JSON file, then import it below. For direct project access configure OPENDEFEND_GHIDRA_PROJECT and OPENDEFEND_GHIDRA_PROGRAM on the local server.</p></details>'],
+      ['rea','REA','Attach an analyst-reviewed static summary.',
+        '<details><summary>Required JSON fields</summary><code>sha256, location, observation, limitations</code></details>']
+    ]
+    const sample=panel('Sample identity', (c.sha256?'<p>Verify a local copy against the linked SHA-256. A match does not establish execution.</p>':
+      '<p>Add a sample fingerprint here without creating a new case. The first association stays fixed.</p>')+
+      '<form id="linkSample" class="line"><input type="file" id="inspectFile" aria-label="Local file to fingerprint">'+
+      (c.sha256?'':'<input id="manualDigest" aria-label="Known SHA-256" pattern="[0-9a-fA-F]{64}" placeholder="Or paste a known SHA-256">')+
+      '<button class="primary">'+(c.sha256?'Verify file':'Link SHA-256')+'</button></form>'+
+      '<p>Local hashing and header checks only. File contents stay out of case storage. Use an isolated workstation.</p>'+
+      '<p role="status" id="sampleResult"></p>')
+    return sample+'<div class="lab-grid">'+cards.map(([id,title,desc,extra])=>panel(title,
+      '<p>'+desc+'</p>'+(demo?'':labControls(id)+extra)+
+      '<label class="report-file">Import '+id.toUpperCase()+' JSON<input aria-label="Import '+id+' report" data-report="'+id+'" type="file" accept=".json,application/json"></label>'+
+      '<p class="feedback" data-feedback="'+id+'" role="status"></p>'+
+      (c.artifacts[id]?'<details><summary>CLI report metadata</summary>'+show(c.artifacts[id])+'</details>':''))).join('')+'</div>'+
+      panel('Lab analysis',c.lab_reports.length?c.lab_reports.map(reportView).join(''):
+        '<p>Import a TDC network report to check periodic traffic, retries, fan-out and transfers. A binary alone cannot establish beaconing.</p>')+
+      (demo?'':mcpPanel())
+  }
+  function reportView(report,index){
+    const a=report.analysis
+    let body
+    if(report.type==='tdc'){
+      const stats=[['Events',a.events],['Destinations',a.targets],['Periodic groups',a.candidates],['Simulated events',a.synthetic]]
+      body='<div class="lab-stats">'+stats.map(([label,value])=>'<div><small>'+label+'</small><b>'+esc(value)+'</b></div>').join('')+'</div>'+
+        '<p>Run '+esc(a.run||'unknown')+' · '+esc(a.mode||'mode unknown')+' · '+esc(a.timestamp||'time unknown')+' · '+esc(a.attributed)+' sample-tree events</p>'+
+        (a.incomplete?'<p class="gap">Incomplete or truncated capture. Coverage is limited.</p>':'')+
+        (!a.events?'<p class="gap">No event-level data. Periodicity cannot be evaluated.</p>':
+          !a.sufficient?'<p class="gap">Too few distinct timestamps per group to evaluate cadence.</p>':'')+
+        '<p>'+a.types.map(pair=>esc(pair[0])+' '+esc(pair[1])).join(' · ')+'</p>'+
+        (a.signals.length?'<figure class="report-visual" aria-label="TDC event analysis visualization"><figcaption>Observed network signals</figcaption><div class="signal-bars">'+a.signals.slice(0,8).map(s=>'<div><span>'+esc(s.signal)+'</span><i style="--strength:'+Math.min(100,Math.max(8,Number(s.count)||0)*8)+'%"></i><b>'+esc(s.count??'—')+'</b></div>').join('')+'</div></figure>':'')+(a.signals.length?table(['Lab signal','Process / attribution','Destination','Events','Mean / reported interval','Event indices'],
+          a.signals.map(s=>row([s.signal,[s.process,s.pid,s.scope].filter(Boolean).join(' · '),s.endpoint||'—',s.count??'—',
+            s.interval!=null?s.interval+' s'+(s.cv!=null?' · CV '+s.cv:''):'—',s.refs.join(', ')]))):'<p>No signals flagged in the available events. This does not establish safety.</p>')+
+        '<details><summary>Method, timing and limitations</summary><p>Periodic groups require at least five distinct timestamps, mean interval ≥ 1 s and standard deviation / mean ≤ 0.20. Groups separate process, PID, source, destination, port, event type and attribution. Routine polling also qualifies. TDC signals are listed separately. No production inference.</p>'+
+        '<p>Zero-based event indices, up to 12 references per row. '+esc(a.omitted)+' signals omitted. '+esc(a.invalidTime)+' invalid connection timestamps. Simulated addresses, including 198.18.0.0/15, excluded from candidate groups.</p>'+show(a.signals)+'</details>'
+    }else{
+      body='<p><b>'+esc(a.location)+'</b></p><p>'+esc(a.observation)+'</p><p>Limitations · '+esc(a.limitations)+'</p>'
+      if(report.type==='ghidra')body+='<p>'+esc(a.format||'Format unknown')+' · '+esc(a.language||'Architecture unknown')+' · Functions '+esc(a.functions??'unknown')+'</p>'+
+        '<p>Networking imports · '+esc(a.networkImports.join(', ')||'None recognized')+'</p><p>Static capability only. Imports do not prove network activity.</p>'+
+        '<figure class="report-visual ghidra-visual" aria-label="Ghidra static analysis overview"><figcaption>Static analysis overview</figcaption><div class="ghidra-metrics"><div><b>'+esc(a.imports.length)+'</b><span>Imports reviewed</span></div><div><b>'+esc(a.networkImports.length)+'</b><span>Networking imports</span></div><div><b>'+esc(a.functions??'—')+'</b><span>Functions</span></div></div><div class="import-cloud">'+a.networkImports.slice(0,12).map(x=>'<code>'+esc(x)+'</code>').join('')+'</div></figure>'+
+        '<details><summary>External symbols ('+a.imports.length+')</summary>'+show(a.imports)+'</details>'
+    }
+    return '<section class="lab-result"><h3>'+esc(report.type.toUpperCase())+' · '+esc(report.source)+'</h3><p>Imported '+esc(report.at)+'</p><code>Report SHA-256 · '+esc(report.report_sha256)+'</code>'+body+
+      '<div class="line"><button data-cite-report="'+index+'">Save lab finding</button><button data-export-report="'+index+'">Export analysis JSON</button></div></section>'
+  }
+  function bindLab(c){
+    const form=$('#linkSample')
+    const feedback=type=>$('[data-feedback="'+type+'"]')
+    function link(hash){
+      if(!validHash(hash))throw Error('Provide a 64-digit SHA-256 or a local copy.')
+      hash=hash.toLowerCase()
+      if(c.sha256&&c.sha256!==hash)throw Error('Sample identity mismatch. Nothing was changed.')
+      if(!c.sha256){
+        if(!confirm('Link this case to SHA-256 '+hash+'? This association is permanent.'))return false
+        c.journal=c.journal.map(e=>({...e,scope:'case'}))
+        c.sha256=hash
+        c.drafts=drafts(hash)
+      }
+      return true
+    }
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      const file=$('#inspectFile').files[0], manual=$('#manualDigest')?.value.trim().toLowerCase()
+      const status=$('#sampleResult')
+      try{
+        status.textContent='Checking identity…'
+        const hash=file?await sampleHash(file):manual
+        const info=file?await lab.fingerprint(file):null
+        if(!form.isConnected)return
+        if(file&&manual&&manual!==hash)throw Error('The selected file does not match the entered hash.')
+        if(!link(hash))return
+        if(file&&!c.inventory.some(x=>x?.sha256===hash))c.inventory.push({file:file.name,sha256:hash,...info,source:'Local fingerprint',captured_utc:now()})
+        save(records)
+        render()
+        $('#sampleResult').textContent=info?'Matched · '+info.format+' · '+info.size+' bytes · Header '+info.magic:'SHA-256 linked. Hunting and detection drafts are available.'
+      }catch(err){status.textContent=err.message}
+    }
+    function attach(type,report,source,checksum){
+      const hash=type==='tdc'?report?.sample_sha256:report?.sha256
+      const analysis=lab.analyze(type,report,c.sha256||hash)
+      if(!validHash(checksum))throw Error('No report hash returned.')
+      if(c.lab_reports.some(r=>r.report_sha256===checksum))throw Error('This report is already attached.')
+      if(!form.isConnected||!link(hash))return
+      c.lab_reports.unshift({type,source,at:now(),sha256:c.sha256,report_sha256:checksum,analysis})
+      save(records)
+      render()
+      $('.lab-result').scrollIntoView({block:'nearest'})
+    }
+    document.querySelectorAll('[data-report]').forEach(input=>input.onchange=async()=>{
+      const file=input.files[0], type=input.dataset.report
+      if(!file)return
+      const status=feedback(type)
+      try{
+        if(file.size>32*1024*1024)throw Error('Use a JSON report up to 32 MiB.')
+        status.textContent='Checking report…'
+        const checksum=await sampleHash(file)
+        let report
+        try{report=JSON.parse(await file.text())}catch{throw Error('Expected a UTF-8 JSON report.')}
+        attach(type,report,file.name,checksum)
+      }catch(err){status.textContent=err.message}
+      finally{input.value=''}
+    })
+    document.querySelectorAll('[data-export-report]').forEach(b=>b.onclick=()=>{
+      const r=c.lab_reports[b.dataset.exportReport]
+      download(r.type+'-'+r.report_sha256.slice(0,12)+'.json',JSON.stringify(r,null,2))
+    })
+    document.querySelectorAll('[data-cite-report]').forEach(b=>b.onclick=()=>{
+      const r=c.lab_reports[b.dataset.citeReport], a=r.analysis
+      const summary=r.type==='tdc'?'Run '+(a.run||'unknown')+' · '+a.events+' events · '+a.candidates+' periodic groups · '+a.synthetic+' synthetic events. '+
+        (a.incomplete?'Incomplete report. ':'')+a.signals.slice(0,8).map(s=>s.signal+' '+s.endpoint+' ('+s.scope+', events '+s.refs.join(', ')+')').join('; '):
+        a.location+' · '+a.observation+' · '+a.limitations+(a.networkImports?.length?' · Networking imports: '+a.networkImports.join(', '):'')
+      c.notes.unshift({at:now(),category:'Lab',reference:r.report_sha256,text:r.type.toUpperCase()+' · '+summary+'\nLab only. Verify against original. Report SHA-256 '+r.report_sha256})
+      save(records)
+      b.disabled=true;b.textContent='Saved to Findings'
+    })
+    if(demo)return
+    async function read(type,tool,report_id){
+      const status=feedback(type)
+      status.textContent='Checking local MCP…'
+      const settings=await integration('settings')
+      const a=settings.actions.find(x=>x.tool===tool&&[type,'tdc-network'].includes(x.server))
+      if(!a)throw Error('Action not configured. Check the local adapter in MCP tools.')
+      if(selectedTools&&!selectedTools.has(a.server))throw Error('Enable '+a.server+' in MCP tools first.')
+      const request={server:a.server,tool,report_id}
+      if(a.hash){
+        if(!c.sha256)throw Error('Link the sample SHA-256 first.')
+        if(!confirm('Send the case SHA-256 to '+a.server+' for '+tool+'?'))throw Error('Cancelled. No hash sent.')
+        request.sha256=c.sha256
+      }
+      const result=await integration('mcp',request)
+      if(!form.isConnected)throw Error('Case changed.')
+      status.textContent=''
+      return JSON.parse(result.text)
+    }
+    function connect(button,type,action){
+      button.onclick=async()=>{
+        button.disabled=true
+        try{await action()}catch(err){if(form.isConnected)feedback(type).textContent=err.message}
+        finally{button.disabled=false}
+      }
+    }
+    connect($('#ghidraStatus'),'ghidra',async()=>{
+      const info=await read('ghidra','ghidra_status')
+      feedback('ghidra').textContent=(info.installed?'Ghidra '+info.version+' detected':'No Ghidra installation detected')+(info.project?' · project configured':' · no project configured')
+      $('#ghidraActions').innerHTML=(info.project?'<button id="readProject">Read project</button>':'')+'<button id="readExport">Read local export</button>'
+      for(const [id,tool] of [['#readProject','ghidra_project_summary'],['#readExport','ghidra_export']]){
+        if($(id))connect($(id),'ghidra',async()=>{
+          const report=await read('ghidra',tool)
+          attach('ghidra',report,'MCP · '+tool,report.report_sha256)
+        })
+      }
+    })
+    connect($('#runs'),'tdc',async()=>{
+      const runs=await read('tdc','tdc_network_runs')
+      $('#runPicker').innerHTML='<label>Run ID<input id="runId" list="runIds" maxlength="32" placeholder="Paste or select report ID"></label><datalist id="runIds">'+
+        runs.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.timestamp||r.mode)+'</option>').join('')+'</datalist><button id="readRun">Analyze run</button>'
+      feedback('tdc').textContent=runs.length+' matching summaries. Confirm the run ID.'
+      if(runs.length===1)$('#runId').value=runs[0].id
+      connect($('#readRun'),'tdc',async()=>{
+        const id=$('#runId').value.trim()
+        if(!/^[a-f0-9]{32}$/.test(id))throw Error('Enter a 32-digit hexadecimal run ID.')
+        const report=await read('tdc','tdc_network_report',id)
+        if(report.id!==id)throw Error('Report ID mismatch.')
+        attach('tdc',report,'TDC MCP · '+id,report.report_sha256)
+      })
+    })
+  }
+  function productionView(c){
+    return panel('Investigation tasks',
+      c.next_steps.map(s=>'<p>'+esc(s)+'</p>').join('')+
+      '<form class="line" id="task"><input required name="action" aria-label="Next action" placeholder="Next action" maxlength="400"><input required name="owner" aria-label="Owner" placeholder="Owner" maxlength="120"><button>Add task</button></form>'+
+      c.tasks.map((t,i)=>'<div class="line"><button data-task="'+i+'">'+(t.done?'Reopen':'Complete')+'</button><mark>'+esc(t.owner)+'</mark> '+esc(t.action)+' · '+esc(t.done?'Completed '+t.done:'Open')+'</div>').join(''))+
+      panel('Production timeline','<div class="line"><input id="lineFilter" type="search" aria-label="Filter timeline" placeholder="Host, event, source or UTC"><select id="lineKind" aria-label="Event type"><option value="">All events</option><option value="process_start">Process starts</option><option value="other">Other observations</option></select><button id="timelineExport">Export visible matches</button></div>'+
+      '<div id="timeline"></div><div class="line"><button id="earlier">Previous</button><span id="lineCount"></span><button id="later">Next</button><button id="toGraph">Evidence graph</button></div>')+
+      (c.sha256?csvPanel():'<button class="primary" id="toLab">Link sample in Malware Lab</button>')
+  }
+  function bindProduction(c){
+    $('#task').onsubmit=e=>{
+      e.preventDefault()
+      const fields=new FormData(e.target)
+      const action=fields.get('action').trim(),owner=fields.get('owner').trim()
+      if(!action||!owner)return notice('Enter an action and owner.')
+      c.tasks.push({action,owner,at:now(),done:null})
+      save(records);render()
+    }
+    document.querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>{
+      const task=c.tasks[b.dataset.task]
+      task.done=task.done?null:now()
+      save(records);render()
+    })
+    let start=0
+    const draw=()=>{
+      const q=$('#lineFilter').value.toLowerCase(),kind=$('#lineKind').value
+      const matches=(c.production?.events||[]).filter(e=>
+        (!kind||(kind==='other'?e.kind!=='process_start':e.kind===kind))&&
+        [e.utc,e.host,e.source,e.kind,e.action].some(x=>x?.toLowerCase().includes(q)))
+      const visible=matches.slice(start,start+25)
+      $('#timeline').innerHTML=visible.length?table(['UTC','Host','Event','Evidence','Finding'],visible.map((e,i)=>
+        '<tr>'+[e.utc,e.host,e.action||e.kind,(e.source||'CSV')+':'+e.line].map(x=>'<td>'+esc(x)+'</td>').join('')+
+        '<td><button data-event="'+i+'">Cite</button></td></tr>')):c.production?'No matches in this selection. Check coverage.':'Import a production CSV below or load a CLI case.'
+      $('#lineCount').textContent=(matches.length?start+1:0)+'–'+(start+visible.length)+' of '+matches.length+' · '+new Set(matches.map(e=>e.host)).size+' hosts'
+      $('#earlier').disabled=!start
+      $('#later').disabled=start+25>=matches.length
+      $('#timelineExport').onclick=()=>download('timeline.json',JSON.stringify({case_id:c.case_id,sha256:c.sha256,events:matches},null,2))
+      document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{
+        const event=visible[b.dataset.event]
+        const ref=(event.source||'CSV')+':'+event.line
+        c.notes.unshift({at:now(),category:'Production',reference:ref,text:[event.utc,event.host,event.action||event.kind,ref].join(' · ')})
+        save(records);b.disabled=true;b.textContent='Cited'
+      })
+    }
+    $('#earlier').onclick=()=>{start-=25;draw()}
+    $('#later').onclick=()=>{start+=25;draw()}
+    $('#lineFilter').oninput=$('#lineKind').onchange=()=>{start=0;draw()}
+    $('#toGraph').onclick=()=>{page=10;render()}
+    draw()
+  }
+  function csvPanel(){
+    return panel('Correlate production CSV','<p>Local matching only. Export the projected fields from your approved search. No search runs here.</p>'+
+      '<form id="matchCsv"><div class="line"><select id="csvSource" aria-label="CSV platform">'+Object.entries(platforms).map(([id,[label]])=>'<option value="'+id+'">'+label+'</option>').join('')+'</select>'+
+      '<input type="file" id="csvFile" aria-label="Production CSV" accept=".csv,text/csv" required><button>Preview matches</button></div>'+
+      '<p id="csvColumns"></p></form><div id="csvPreview" role="status"></div>')
+  }
+  function bindCsv(c){
+    const form=$('#matchCsv'), choice=$('#csvSource'), input=$('#csvFile'), output=$('#csvPreview')
+    function reset(){
+      output.textContent=''
+      const source=choice.value
+      $('#csvColumns').textContent='Columns · '+telemetry.columns[source].slice(0,4).join(', ')+(source==='elastic'?', event.category':'')
+    }
+    choice.onchange=input.onchange=reset
+    reset()
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      const file=input.files[0],source=choice.value
+      try{
+        if(file.size>16*1024*1024)throw Error('Use a projected UTF-8 CSV up to 16 MiB.')
+        output.textContent='Checking CSV…'
+        const raw=await file.arrayBuffer()
+        const checksum=await sampleHash(new Blob([raw]))
+        const part=telemetry.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw),source,c.sha256)
+        if(!form.isConnected||choice.value!==source||input.files[0]!==file)return
+        const next=telemetry.append(c.production,source,part,checksum,c.sha256)
+        output.innerHTML='<p>'+part.rows+' rows · '+part.events.length+' matches · '+part.missing_hash+' missing hashes · '+new Set(part.events.map(e=>e.host)).size+' hosts</p><code>'+checksum+'</code>'+
+          '<div class="line"><button id="commitCsv" class="primary">Add to timeline</button></div>'
+        $('#commitCsv').onclick=()=>{
+          c.production=next
+          c.inventory.push({file:file.name,size:file.size,source,sha256:checksum,captured_utc:now()})
+          save(records);page=1;render()
+        }
+      }catch(err){output.textContent=err.message}
+    }
+  }
+  function findingsView(c){
+    return panel('Record a finding','<form id="finding"><div class="line"><select name="category" aria-label="Finding category">'+opts(['Observation','Hypothesis','Production','Lab','Recommendation'])+'</select><input name="reference" aria-label="Source reference" placeholder="Evidence ID, report or line" maxlength="200"></div><label>Observation, evidence and assessment<textarea required maxlength="8000" name="text"></textarea></label><button class="primary">Save finding</button></form>')+
+      panel('Findings · '+c.notes.length,'<div class="line"><input type="search" id="noteFilter" placeholder="Search category, source or text" aria-label="Filter findings"><button id="noteExport">Export matches</button></div><div id="noteRows"></div>')
+  }
+  function bindFindings(c){
+    $('#noteFilter').oninput=()=>{
+      const q=$('#noteFilter').value.trim().toLowerCase()
+      const results=c.notes.filter(n=>[n.text,n.at,n.reference,n.category].some(s=>String(s||'').toLowerCase().includes(q)))
+      $('#noteRows').innerHTML=results.map(n=>'<section class="lab-result"><mark>'+esc(n.category||'Note')+'</mark> '+esc(n.at)+' · '+esc(n.reference||'')+'<p class="note-text">'+esc(n.text)+'</p></section>').join('')||'No matching findings.'
+      $('#noteExport').onclick=()=>download('findings.json',JSON.stringify({case_id:c.case_id,notes:results},null,2))
+    }
+    $('#noteFilter').oninput()
+  }
+  function inventoryView(c){
+    const files=[...c.inventory,...c.lab_reports.map(r=>({file:r.source,source:r.type,sha256:r.report_sha256,captured_utc:r.at}))]
+    return panel('Evidence inventory', (files.length?table(['File or report','Source','Recorded','SHA-256'],files.map(f=>row([f?.file||'—',f?.source||'—',f?.captured_utc||'—',f?.sha256||'—']))):'<p>No files recorded yet.</p>')+
+      '<label>Check a local copy against the inventory<input type="file" id="verifyEvidence"></label><p role="status" id="verification"></p>')
+  }
+  function bindInventory(c){
+    $('#verifyEvidence').onchange=async e=>{
+      const file=e.target.files[0], status=$('#verification')
+      if(!file)return
+      status.textContent='Hashing…'
+      try{
+        const sha=await sampleHash(file)
+        if(file!==e.target.files[0])return
+        const refs=[...c.inventory.filter(x=>x?.sha256===sha).map(x=>x.file),
+          ...c.lab_reports.filter(x=>x.report_sha256===sha).map(x=>x.source),
+          ...Object.entries(c.artifacts).filter(([,v])=>v?.report_sha256===sha).map(([k])=>k)]
+        if(sha===c.sha256)refs.push('case sample')
+        status.textContent=(refs.length?'Hash matches '+refs.join(', '):'No matching reference')+' · '+sha
+      }catch{status.textContent='Unable to hash this file.'}
+    }
+  }
   function detail(c){
     const p=c.production
     const top=panel('Active case',`<div class="line"><select id="active" aria-label="Case">${opts(records.map(x=>x.case_id),c.case_id)}</select>
       <select id="priority" aria-label="Priority">${opts(priorities,c.priority)}</select>
       <select id="status" aria-label="Status">${opts(states,c.status)}</select>
-      <button id="export">Export case</button><button id="skill">Skill handoff</button></div><code>SHA-256 · ${c.sha256}</code>`)
+      <button id="export">Export case</button><button id="skill">Skill handoff</button></div><code>SHA-256 · ${c.sha256||'Not provided'}</code>`)
     if(page===10) return top+graphView(c)
     if(page===11) return top+chatView(c)
     if(page>=7) return top+library(c)
-    if(page===1) return top+panel('Next steps',c.next_steps.length?c.next_steps.map(s=>'<p>'+esc(s)+'</p>').join(''):'Import CLI results with the same case ID and SHA-256.')+
-      panel('Production timeline',!p?'No production data.':!p.events.length?'No matches in the export. Check coverage.':
-        table(['UTC','Host','Event','Evidence'],p.events.map(e=>row([e.utc,e.host,e.action||e.kind,(e.source||'CSV')+':'+e.line]))))
-    if(page===2) return top+panel('TDC · Lab',show(c.artifacts.tdc)+'<p>Verify the run ID and simulated destinations in the original report.</p>')+
-      panel('REA · Static analysis',show(c.artifacts.rea))
-    if(page===3) return top+panel('Record a finding','<form id="finding"><label>Observation, evidence and assessment<textarea required maxlength="8000" name="text"></textarea></label><button class="primary">Save finding</button></form>')+
-      c.notes.map(n=>panel(n.at,'<p>'+esc(n.text)+'</p>')).join('')
-    if(page===4) return top+
+    if(page===1) return top+productionView(c)
+    if(page===2) return top+labView(c)
+    if(page===3) return top+findingsView(c)
+    if(page===4) return top+inventoryView(c)+
       panel('Evidence snapshot','<canvas id="capture" width="1320" height="1080" aria-label="Evidence preview. Full text in Case JSON below."></canvas><div class="line"><button id="capPrev">Previous</button><span id="capPage"></span><button id="capNext">Next</button><button id="capSave">Save PNG</button></div>')+
       panel('Analysis journal',`<form id="journal">
         <div class="line"><select name="type" aria-label="Analysis type"><option value="reversing">Reverse engineering</option><option value="forensics">Forensics</option></select>
@@ -438,16 +882,23 @@ function start(){
         <button class="primary">Record with UTC timestamp</button> <button type="button" id="logExport">Export JSONL</button></form>`+show(c.journal))+
       panel('Source hashes',show({sources:p?.sources??p?.csv_sha256??null,tdc:c.artifacts.tdc?.report_sha256??null,rea:c.artifacts.rea?.report_sha256??null}))+
       panel('Case JSON',show(c))
+    if(!c.sha256 && (page===5 || page===6)) return top+panel('Sample SHA-256 required','<p>Link a sample to this case to generate drafts.</p><button id="toLab">Open Malware Lab</button>')
     if(page===5) return top+panel('Hunt for process starts','<button id="allDrafts">Export all drafts as JSON</button>'+
       '<label>Platform<select id="platform">'+Object.entries(platforms).map(([id,[label]])=>'<option value="'+id+'">'+label+'</option>').join('')+'</select></label>'+
-      '<p id="hint"></p><pre id="querydraft"></pre><button id="draft">Download query</button>')
-    return top+panel('Sigma · Process start','<p>Experimental draft. Validate field mappings and false positives with test data.</p><pre>'+esc(rule(c.sha256))+'</pre><button id="draft">Download draft</button>')
+      '<p id="hint"></p><pre id="querydraft"></pre><button id="draft">Download query</button>')+csvPanel()
+    return top+panel('Sigma · Process start','<p>Experimental draft. Validate field mappings and false positives with test data.</p><pre>'+esc(rule(c.sha256))+'</pre><button id="draft">Download draft</button>')+
+      panel('Check the Sigma selection','<p>Paste a process creation event’s Hashes field. This checks the draft’s case-insensitive contains condition only. It does not execute a rule or verify a data source.</p><label>Hashes<input id="sigmaField" placeholder="SHA256=…"></label><p id="sigmaResult" role="status"></p>')
   }
   function render(){
-    $('nav').innerHTML=pages.map((name,i)=>`<button ${page===i?'aria-current="page"':''}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="${paths[i]}"/></svg>${name}</button>`).join('')
+    $('nav').innerHTML=pages.map((name,i)=>`<button ${i===13?'class="nav-settings"':''} ${page===i?'aria-current="page"':''}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="${paths[i]}"/></svg>${name}</button>`).join('')
     document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{page=i;render()})
     $('h1').textContent=pages[page]
     const c=records[selected]
+    if(page===12||page===13){
+      $('#content').innerHTML='<div id="setupRoot"></div>'
+      bindSettings()
+      return
+    }
     $('#content').innerHTML=page?(c?detail(c):page>=7&&page<=9?library(null):panel('No active case','Create or import a case first.')):overview()
     if(!page){
       filter()
@@ -462,11 +913,20 @@ function start(){
       })
     }
     if(!c) return
+    if(page===1)bindProduction(c)
+    if(page===3)bindFindings(c)
+    if(c.sha256&&(page===1||page===5))bindCsv(c)
+    if(page===2)bindLab(c)
+    if(page===2&&!demo) bindMcp(c)
+    if(page===2) document.querySelectorAll('[data-launch]').forEach(button=>{
+      button.onclick=()=>launchLab(button)
+    })
     $('#active').onchange=e=>{selected=e.target.selectedIndex;render()}
     for(const k of ['status','priority']) $('#'+k).onchange=e=>{c[k]=e.target.value;save(records)}
     $('#export').onclick=()=>download('case.json',JSON.stringify(c,null,2))
     $('#skill').onclick=()=>download('opendefend.txt',handoff(c))
     if(page===4){
+      bindInventory(c)
       bindEvidence(c)
       $('#journal').onsubmit=e=>{
         e.preventDefault()
@@ -480,11 +940,18 @@ function start(){
     }
     if(page===10 && c.production?.events.length) bindGraph(c)
     if(page===11) bindChat(c)
-    if(page===6) $('#draft').onclick=()=>download('rule.yml',rule(c.sha256))
-    if(page===5){
+    if(!c.sha256&&(page===1||page===5||page===6))$('#toLab').onclick=()=>{page=2;render()}
+    if(page===6 && c.sha256) $('#sigmaField').oninput=e=>{
+      const value=e.target.value.trim()
+      $('#sigmaResult').textContent=!value?'':value.toLowerCase().includes('sha256='+c.sha256)?'Selection matches · verify event source and process context.':'Selection does not match this field.'
+    }
+    if(page===6 && c.sha256) $('#draft').onclick=()=>download('rule.yml',rule(c.sha256))
+    if(page===5 && c.sha256){
       $('#allDrafts').onclick=()=>download('drafts.json',JSON.stringify(c.drafts,null,2))
       $('#platform').onchange=()=>{
         const id=$('#platform').value
+        $('#csvSource').value=id
+        $('#csvSource').onchange()
         const text=hunt(c.sha256,id)
         $('#hint').textContent=platforms[id][2]+' Check the time range. Query not executed. Import CSV using --'+id+'.'
         $('#querydraft').textContent=text
@@ -504,19 +971,65 @@ function start(){
     if($('#finding')) $('#finding').onsubmit=e=>{
       e.preventDefault()
       const text=e.target.elements.text.value.trim()
-      if(text){c.notes.unshift({at:now(),text});save(records);render()}
+      if(text){c.notes.unshift({at:now(),text,category:e.target.elements.category.value,reference:e.target.elements.reference.value.trim()});save(records);render()}
     }
   }
+  $('#settings').onclick=()=>{page=13;render()}
   $('#backup').onclick=()=>download('opendefend.json',JSON.stringify(records,null,2))
   $('#new').onclick=()=>{$('#error').textContent='';$('dialog').showModal()}
   $('#cancel').onclick=()=>$('dialog').close()
+  const sample=$('#sample'), sha=$('#create [name=sha]')
+  const createButton=$('#create .primary'), sampleStatus=$('#sampleStatus')
+  const sampleHint=sampleStatus.textContent
+  let selection=0
+  function clearSample(){
+    selection++
+    sample.value=''
+    if(sha.readOnly) sha.value=''
+    sha.readOnly=false
+    createButton.disabled=false
+    $('#clearSample').hidden=true
+    sampleStatus.textContent=sampleHint
+  }
+  $('#clearSample').onclick=clearSample
+  function toggleSample(){
+    const enabled=$('#includeSample').checked
+    $('#sampleFields').hidden=$('#sampleFields').disabled=!enabled
+    if(!enabled) clearSample()
+  }
+  $('#includeSample').onchange=toggleSample
+  $('dialog').onclose=()=>{
+    $('#includeSample').checked=false
+    toggleSample()
+  }
+  sample.onchange=async()=>{
+    const file=sample.files[0]
+    if(!file) return clearSample()
+    const current=++selection
+    sha.value=''
+    sha.readOnly=true
+    createButton.disabled=true
+    $('#clearSample').hidden=false
+    sampleStatus.textContent='Calculating SHA-256 locally…'
+    try{
+      const hash=await sampleHash(file)
+      if(current!==selection) return
+      sha.value=hash
+      sampleStatus.textContent='SHA-256 calculated locally.'
+      createButton.disabled=false
+    }catch{
+      if(current===selection) sampleStatus.textContent='Could not calculate SHA-256. Choose another file or clear the sample to enter a hash manually.'
+    }
+  }
   $('#create').onsubmit=e=>{
     e.preventDefault()
+    if(createButton.disabled) return
     const f=new FormData(e.target)
     try{
       const case_id=f.get('id').trim()
-      check(!records.some(x=>x.case_id===case_id))
-      save(merge(records,[{case_id,sha256:f.get('sha'),priority:f.get('priority')}]))
+      if(!case_id) throw Error('Enter a case ID.')
+      if(records.some(x=>x.case_id===case_id)) throw Error('Case ID already exists. Open the existing case or choose another ID.')
+      save(merge(records,[{case_id,sha256:f.get('sha')||'',priority:f.get('priority')}]))
       selected=records.length-1
       page=1
       $('dialog').close()

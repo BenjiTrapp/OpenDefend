@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "opendefend",
+  "agents": {
+    "opendefend": {
+      "description": "CSIRT incident triage and malware analysis with OpenDefend skills",
+      "mode": "primary"
+    }
+  }
+}

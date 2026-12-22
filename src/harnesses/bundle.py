@@ -25,14 +25,14 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 
 
-def analysis_log(raw, sha):
+def analysis_log(raw, sha, *, workspace=False):
     entries = []
     for line, text in enumerate(raw.decode('utf-8-sig').splitlines(), 1):
         if not text.strip():
             continue
         row = json.loads(text)
         fields = ('time', 'analyst', 'tool', 'version', 'action', 'location', 'observation', 'limitations')
-        if (not isinstance(row, dict) or row.get('sha256') != sha
+        if (not isinstance(row, dict) or (row.get('sha256') != sha and not (workspace and row.get('scope')=='case' and row.get('sha256')==''))
                 or row.get('type') not in ('reversing', 'forensics')
                 or not all(isinstance(row.get(k), str) and row[k].strip() for k in fields)):
             raise ValueError(f'Invalid journal entry or sample mismatch at line {line}')
@@ -108,15 +108,15 @@ def bundle(target, case, sources, attachments=(), journal=None, browser='auto', 
             if (not isinstance(saved, dict) or saved.get('case_id') != case['case_id']
                     or saved.get('sha256') != case['sha256']):
                 raise ValueError('Workspace ID or SHA-256 mismatch')
-            for field in ('notes', 'assessments', 'journal'):
+            for field in ('notes', 'assessments', 'journal', 'tasks', 'lab_reports'):
                 if not isinstance(saved.get(field, []), list):
                     raise ValueError('Invalid workspace field: ' + field)
             case = dict(case)
-            for field in ('notes', 'assessments', 'priority', 'status'):
+            for field in ('notes', 'assessments', 'priority', 'status', 'tasks', 'lab_reports'):
                 if field in saved:
                     case[field] = saved[field]
             entries = analysis_log(b'\n'.join(json.dumps(e).encode() for e in saved.get('journal', [])),
-                                   case['sha256'])
+                                   case['sha256'], workspace=True)
             (evidence / 'workspace.json').write_bytes(data)
             inventory.append(dict(file='workspace.json', size=len(data), sha256=hashed(data)))
         if journal:
