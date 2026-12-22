@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="493" viewBox="0 0 1120 493" role="img" aria-labelledby="title description" font-family="Arial, Helvetica, sans-serif">
+<title id="title">Evidence graph · DEMO-42</title>
+<desc id="description">One sample hash connects to three source records. Splunk reports a file write on LAB-01. Defender and CrowdStrike both report a process start on LAB-02.</desc>
+<defs>
+<linearGradient id="header" x2="1" y2="0"><stop stop-color="#211c48"/><stop offset="0.62" stop-color="#181534"/><stop offset="1" stop-color="#352046"/></linearGradient>
+<linearGradient id="signal"><stop stop-color="#6ceaff"/><stop offset=".55" stop-color="#ab87ff"/><stop offset="1" stop-color="#ff79b5"/></linearGradient>
+<pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#373257"/></pattern>
+</defs>
+<rect x="0" y="0" width="1120" height="493" rx="19" fill="#0d0c20" stroke="none"/>
+<rect x="1" y="1" width="1118" height="87" rx="18" fill="url(#header)" stroke="none"/>
+<rect x="1" y="62" width="1118" height="26" rx="0" fill="url(#header)" stroke="none"/>
+<rect x="30" y="21" width="46" height="46" rx="12" fill="#312956" stroke="#514581"/>
+<g transform="translate(39 30) scale(1.1666666666666667)" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h5v5H3z M16 2h5v5h-5z M14 16h6v6h-6z M8 6l8-1 M6 9l8 9" stroke="#65eaff" stroke-width="1.9" fill="none"/>
+</g>
+<text x="94" y="55" fill="#f5f4ff" font-size="31" font-weight="700" text-anchor="start" letter-spacing="0">Evidence graph</text>
+<text x="775" y="52" fill="#f5f4ff" font-size="21" font-weight="700" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">DEMO-42</text>
+<rect x="896" y="27" width="193" height="34" rx="17" fill="#482340" stroke="none"/>
+<text x="992.5" y="50" fill="#ff88ce" font-size="17" font-weight="600" text-anchor="middle" letter-spacing="0">Synthetic demo</text>
+<rect x="0" y="87" width="1120" height="2" rx="0" fill="url(#signal)" stroke="none"/>
+<rect x="15" y="100" width="1090" height="285" rx="5" fill="url(#grid)" stroke="none"/>
+<text x="40" y="135" fill="#bab6d8" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.8">SAMPLE</text>
+<text x="410" y="135" fill="#bab6d8" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.8">SOURCE</text>
+<text x="799" y="135" fill="#bab6d8" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.8">HOST</text>
+<path d="M268 272 C335 272 338 194 410 194" stroke="#ff88ce" stroke-width="2" fill="none"/>
+<path d="M654 194 C727 194 722 194 799 194" stroke="#ff88ce" stroke-width="2" fill="none"/>
+<path d="M268 272 C335 272 338 272 410 272" stroke="#65eaff" stroke-width="2" fill="none"/>
+<path d="M654 272 C727 272 722 311 799 311" stroke="#65eaff" stroke-width="2" fill="none"/>
+<path d="M268 272 C335 272 338 350 410 350" stroke="#65eaff" stroke-width="2" fill="none"/>
+<path d="M654 350 C727 350 722 311 799 311" stroke="#65eaff" stroke-width="2" fill="none"/>
+<rect x="40" y="225" width="228" height="94" rx="14" fill="#251d44" stroke="#8a6bdd"/>
+<g transform="translate(59 241) scale(0.9583333333333334)" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L6 21 M18 3l-4 18 M4 9h17 M3 15h17" stroke="#bea8ff" stroke-width="1.9" fill="none"/>
+</g>
+<text x="94" y="260" fill="#bea8ff" font-size="20" font-weight="700" text-anchor="start" letter-spacing="0">SHA-256</text>
+<text x="60" y="294" fill="#f5f4ff" font-size="21" font-weight="600" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">aaaaaaaaaaaa…</text>
+<circle cx="268" cy="272" r="5" fill="#bea8ff"/>
+<rect x="410" y="166" width="244" height="56" rx="10" fill="#211e40" stroke="#4e4873"/>
+<g transform="translate(430 182) scale(1)" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-5 9 5-9 5Z M3 12l9 5 9-5 M3 17l9 5 9-5" stroke="#bea8ff" stroke-width="1.9" fill="none"/>
+</g>
+<text x="467" y="201" fill="#f5f4ff" font-size="21" font-weight="600" text-anchor="start" letter-spacing="0">Splunk</text>
+<circle cx="410" cy="194" r="4" fill="#ff88ce"/>
+<circle cx="654" cy="194" r="4" fill="#ff88ce"/>
+<rect x="410" y="244" width="244" height="56" rx="10" fill="#211e40" stroke="#4e4873"/>
+<g transform="translate(430 260) scale(1)" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-5 9 5-9 5Z M3 12l9 5 9-5 M3 17l9 5 9-5" stroke="#bea8ff" stroke-width="1.9" fill="none"/>
+</g>
+<text x="467" y="279" fill="#f5f4ff" font-size="21" font-weight="600" text-anchor="start" letter-spacing="0">Defender XDR</text>
+<circle cx="410" cy="272" r="4" fill="#65eaff"/>
+<circle cx="654" cy="272" r="4" fill="#65eaff"/>
+<rect x="410" y="322" width="244" height="56" rx="10" fill="#211e40" stroke="#4e4873"/>
+<g transform="translate(430 338) scale(1)" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-5 9 5-9 5Z M3 12l9 5 9-5 M3 17l9 5 9-5" stroke="#bea8ff" stroke-width="1.9" fill="none"/>
+</g>
+<text x="467" y="357" fill="#f5f4ff" font-size="21" font-weight="600" text-anchor="start" letter-spacing="0">CrowdStrike</text>
+<circle cx="410" cy="350" r="4" fill="#65eaff"/>
+<circle cx="654" cy="350" r="4" fill="#65eaff"/>
+<rect x="799" y="153" width="281" height="82" rx="12" fill="#351d36" stroke="#9b4e80"/>
+<g transform="translate(820 169) scale(1.0416666666666667)" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h20v14H2z M12 17v4 M7 21h10" stroke="#ff88ce" stroke-width="1.9" fill="none"/>
+</g>
+<text x="858" y="189" fill="#f5f4ff" font-size="23" font-weight="700" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">LAB-01</text>
+<text x="821" y="217" fill="#ff88ce" font-size="19" font-weight="500" text-anchor="start" letter-spacing="0">1 file write</text>
+<circle cx="799" cy="194" r="5" fill="#ff88ce"/>
+<rect x="799" y="270" width="281" height="82" rx="12" fill="#112e43" stroke="#358ba5"/>
+<g transform="translate(820 286) scale(1.0416666666666667)" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h20v14H2z M12 17v4 M7 21h10" stroke="#65eaff" stroke-width="1.9" fill="none"/>
+</g>
+<text x="858" y="306" fill="#f5f4ff" font-size="23" font-weight="700" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">LAB-02</text>
+<text x="821" y="334" fill="#65eaff" font-size="19" font-weight="500" text-anchor="start" letter-spacing="0">2 process start reports</text>
+<circle cx="799" cy="311" r="5" fill="#65eaff"/>
+<rect x="30" y="394" width="1060" height="69" rx="12" fill="#14132c" stroke="#3d365d"/>
+<g transform="translate(52 417) scale(1)" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-5 9 5-9 5Z M3 12l9 5 9-5 M3 17l9 5 9-5" stroke="#65eaff" stroke-width="1.9" fill="none"/>
+</g>
+<text x="92" y="436" fill="#f5f4ff" font-size="20" font-weight="600" text-anchor="start" letter-spacing="0">Selected report</text>
+<text x="323" y="436" fill="#bab6d8" font-size="19" font-weight="500" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">LAB-02</text>
+<text x="478" y="436" fill="#bab6d8" font-size="19" font-weight="500" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">00:00:30 UTC</text>
+<text x="708" y="436" fill="#bab6d8" font-size="19" font-weight="500" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">process_start</text>
+<text x="961" y="436" fill="#65eaff" font-size="19" font-weight="500" text-anchor="start" letter-spacing="0" font-family="Consolas, Liberation Mono, monospace">mde:3</text>
+</svg>
