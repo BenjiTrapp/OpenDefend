@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>OpenDefend · $title</title>
+<style>
+body{max-width:980px;margin:auto;padding:5vw;background:#f2f5f6;color:#152e3b;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;color:#116558}
+section,details{background:white;border:1px solid #d5dfe2;padding:1.2rem;margin:1rem 0;border-radius:10px}
+h1{font-size:2rem;margin-bottom:0}h2,summary{font-size:1.15rem;font-weight:650;margin:0}
+summary{cursor:pointer}pre{white-space:pre-wrap}table{width:100%;text-align:left;border-collapse:collapse}
+th,td{border-bottom:1px solid #dae1e2;padding:.6rem;vertical-align:top}
+section:first-of-type{border-left:5px solid #128572}div{overflow:auto}
+article{border-left:3px solid #128572;margin:16px 0;padding:4px 16px}
+article small{color:#116558}h3,article p{margin:6px 0}article p{white-space:pre-wrap}
+pre{background:#f3f6fa;padding:14px;border-radius:6px;overflow-wrap:anywhere}
+@media print{article{break-inside:avoid}body{padding:0}}
+</style>
+<header><b>OpenDefend / CSIRT</b><time>$created</time></header>
+<h1>$title</h1><code>SHA-256 · $sha</code>
+<section><h2>Next steps</h2><ul>$steps</ul></section>
+<section><h2>Production · hosts with hash matches ($count)</h2>
+<div><table><thead><tr><th>Host</th><th>First match (UTC)</th><th>Process start (CSV lines)</th></tr></thead>
+<tbody>$rows</tbody></table></div></section>
+<details><summary>EDR / SIEM · Timeline and source hashes</summary><pre>$production</pre></details>
+<details open><summary>TDC · Lab report</summary><pre>$tdc</pre></details>
+<details open><summary>REA · Static observations</summary><pre>$rea</pre></details>
+<section><h2>Reversing and forensic journal</h2>$journal</section>
+<details open><summary>Input inventory</summary><pre>$inventory</pre></details>
+<details open><summary>Analyst findings</summary><pre>$notes</pre></details>
+<details open><summary>Assessments</summary><pre>$assessments</pre></details>
+<details><summary>Search and detection drafts · not executed</summary>$drafts</details>
+</html>

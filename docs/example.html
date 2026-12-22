@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>OpenDefend · INC-1</title>
+<style>
+body{max-width:980px;margin:auto;padding:5vw;background:#f2f5f6;color:#152e3b;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;color:#116558}
+section,details{background:white;border:1px solid #d5dfe2;padding:1.2rem;margin:1rem 0;border-radius:10px}
+h1{font-size:2rem;margin-bottom:0}h2,summary{font-size:1.15rem;font-weight:650;margin:0}
+summary{cursor:pointer}pre{white-space:pre-wrap}table{width:100%;text-align:left;border-collapse:collapse}
+th,td{border-bottom:1px solid #dae1e2;padding:.6rem;vertical-align:top}
+section:first-of-type{border-left:5px solid #128572}div{overflow:auto}
+article{border-left:3px solid #128572;margin:16px 0;padding:4px 16px}
+article small{color:#116558}h3,article p{margin:6px 0}article p{white-space:pre-wrap}
+pre{background:#f3f6fa;padding:14px;border-radius:6px;overflow-wrap:anywhere}
+@media print{article{break-inside:avoid}body{padding:0}}
+</style>
+<header><b>OpenDefend / CSIRT</b><time>2026-12-22T09:51:00.933650+00:00</time></header>
+<h1>INC-1</h1><code>SHA-256 · aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</code>
+<section><h2>Next steps</h2><ul><li>pc1 · Review the process tree and subsequent activity</li></ul></section>
+<section><h2>Production · hosts with hash matches (1)</h2>
+<div><table><thead><tr><th>Host</th><th>First match (UTC)</th><th>Process start (CSV lines)</th></tr></thead>
+<tbody><tr><td>pc1</td><td>1970-01-01T00:00:01.000000+00:00</td><td>2</td></tr></tbody></table></div></section>
+<details><summary>EDR / SIEM · Timeline and source hashes</summary><pre>{
+  &quot;sha256&quot;: &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;,
+  &quot;rows&quot;: 1,
+  &quot;sources&quot;: {
+    &quot;splunk&quot;: {
+      &quot;rows&quot;: 1,
+      &quot;csv_sha256&quot;: &quot;b0aa3ef4ef60f33db5daf80d379e99c820c2547972f0416c1b3a145af4c89768&quot;,
+      &quot;missing_hash&quot;: 0,
+      &quot;hits&quot;: 1
+    }
+  },
+  &quot;events&quot;: [
+    {
+      &quot;utc&quot;: &quot;1970-01-01T00:00:01.000000+00:00&quot;,
+      &quot;host&quot;: &quot;pc1&quot;,
+      &quot;kind&quot;: &quot;process_start&quot;,
+      &quot;line&quot;: 2,
+      &quot;source&quot;: &quot;splunk&quot;
+    }
+  ],
+  &quot;csv_sha256&quot;: &quot;b0aa3ef4ef60f33db5daf80d379e99c820c2547972f0416c1b3a145af4c89768&quot;,
+  &quot;hosts&quot;: [
+    &quot;pc1&quot;
+  ],
+  &quot;by_host&quot;: {
+    &quot;pc1&quot;: {
+      &quot;first&quot;: &quot;1970-01-01T00:00:01.000000+00:00&quot;,
+      &quot;process_lines&quot;: [
+        2
+      ],
+      &quot;last&quot;: &quot;1970-01-01T00:00:01.000000+00:00&quot;
+    }
+  }
+}</pre></details>
+<details open><summary>TDC · Lab report</summary><pre>No data supplied</pre></details>
+<details open><summary>REA · Static observations</summary><pre>No data supplied</pre></details>
+<section><h2>Reversing and forensic journal</h2><article><small>Analyst entry · reversing · 2026-01-01T10:01:00.000000+00:00</small><h3>Inspect reference</h3><p>Demo · Static review 1 · <code>example.js:42</code></p><p>Found example.invalid in an unused string.</p><p><strong>Limitations</strong> No execution or reachability evidence.</p></article><article><small>Analyst entry · forensics · 2026-01-01T10:02:00.000000+00:00</small><h3>Check event type</h3><p>Demo · CSV review 1 · <code>events.csv:2</code></p><p>pc1 reported a process start.</p><p><strong>Limitations</strong> Synthetic event. No network telemetry.</p></article><article><small>Collected output · reversing · 2026-12-22T09:51:00.969184+00:00</small><h3>Capture tool export</h3><p>Demo · Static review 1 · <code>inputs/export-00001.bin</code></p><p>review.txt (32 bytes), SHA-256 a4be554ac85be6b98891f5a275987aad036a9c3e9d3e76e01f746243589ff7eb</p><p><strong>Limitations</strong> Collection time only. File content and tool attribution unverified.</p></article><article><small>Collected output · reversing · 2026-12-22T09:51:01.969617+00:00</small><h3>Capture tool export</h3><p>Demo · Static review 1 · <code>inputs/export-00002.bin</code></p><p>review.txt (34 bytes), SHA-256 c944310ff7d31be7331cb972c449244f9f35672d532981681fd28f347bc99798</p><p><strong>Limitations</strong> Collection time only. File content and tool attribution unverified.</p></article></section>
+<details open><summary>Input inventory</summary><pre>[
+  {
+    &quot;file&quot;: &quot;splunk.csv&quot;,
+    &quot;size&quot;: 108,
+    &quot;sha256&quot;: &quot;b0aa3ef4ef60f33db5daf80d379e99c820c2547972f0416c1b3a145af4c89768&quot;
+  },
+  {
+    &quot;file&quot;: &quot;journal.jsonl&quot;,
+    &quot;size&quot;: 684,
+    &quot;sha256&quot;: &quot;92b32444c35f3cf31b8f19acd2a2c8694ba0260aaae706e901fd4c43dd11a7c3&quot;
+  },
+  {
+    &quot;file&quot;: &quot;export-00001.bin&quot;,
+    &quot;original_name&quot;: &quot;review.txt&quot;,
+    &quot;size&quot;: 32,
+    &quot;sha256&quot;: &quot;a4be554ac85be6b98891f5a275987aad036a9c3e9d3e76e01f746243589ff7eb&quot;,
+    &quot;captured_utc&quot;: &quot;2026-12-22T09:51:00.969184+00:00&quot;,
+    &quot;mtime_ns&quot;: 1797933060859918607
+  },
+  {
+    &quot;file&quot;: &quot;export-00002.bin&quot;,
+    &quot;original_name&quot;: &quot;review.txt&quot;,
+    &quot;size&quot;: 34,
+    &quot;sha256&quot;: &quot;c944310ff7d31be7331cb972c449244f9f35672d532981681fd28f347bc99798&quot;,
+    &quot;captured_utc&quot;: &quot;2026-12-22T09:51:01.969617+00:00&quot;,
+    &quot;mtime_ns&quot;: 1797933061461903198
+  }
+]</pre></details>
+<details open><summary>Analyst findings</summary><pre>No data supplied</pre></details>
+<details open><summary>Assessments</summary><pre>No data supplied</pre></details>
+<details><summary>Search and detection drafts · not executed</summary><h3>sigma.yml</h3><pre>title: Observed file hash aaaaaaaaaaaa
+status: experimental
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    Hashes|contains: &#x27;SHA256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&#x27;
+  condition: selection
+falsepositives:
+  - Authorized execution of the same file
+level: informational</pre><h3>splunk.spl</h3><pre>index=INDEX EventCode=1
+| rex field=Hashes &quot;(?i)SHA256=(?&lt;sha256&gt;[0-9a-f]{64})&quot;
+| where lower(sha256)=&quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;
+| eval epoch=_time, kind=&quot;process_start&quot;, host=coalesce(Computer,host)
+| table epoch host sha256 kind</pre><h3>mde.kql</h3><pre>DeviceProcessEvents
+| where Timestamp &gt;= ago(7d)
+| where ActionType == &quot;ProcessCreated&quot; and SHA256 =~ &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;
+| project Timestamp=strcat(format_datetime(Timestamp, &#x27;yyyy-MM-dd HH:mm:ss.ffffff&#x27;), &#x27;Z&#x27;), DeviceName, SHA256, ActionType, DeviceId, ReportId</pre><h3>sentinel.kql</h3><pre>DeviceProcessEvents
+| where TimeGenerated &gt;= ago(7d)
+| where ActionType == &quot;ProcessCreated&quot; and SHA256 =~ &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;
+| project TimeGenerated=strcat(format_datetime(TimeGenerated, &#x27;yyyy-MM-dd HH:mm:ss.ffffff&#x27;), &#x27;Z&#x27;), DeviceName, SHA256, ActionType, DeviceId, ReportId</pre><h3>crowdstrike.cql</h3><pre>#event_simpleName=ProcessRollup2
+| SHA256HashData=/^aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa$/i
+| select([@timestamp, ComputerName, SHA256HashData, #event_simpleName, aid])</pre><h3>elastic.kql</h3><pre>event.category: &quot;process&quot; and event.type: &quot;start&quot; and process.hash.sha256: &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;</pre></details>
+</html>

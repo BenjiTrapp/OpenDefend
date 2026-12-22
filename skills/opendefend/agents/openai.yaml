@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenDefend"
+  short_description: "Review CSIRT alerts and malware evidence"
+  default_prompt: "Use $opendefend to triage this alert and distinguish lab findings from confirmed endpoint execution."

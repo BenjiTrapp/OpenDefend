@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>OpenDefend · CSIRT</title>
+<link rel="stylesheet" href="workspace.css">
+<aside>
+<strong><svg width="32" height="36" viewBox="0 0 32 36" aria-hidden="true"><path fill="#66e2ce" d="M16 1 31 7v9Q31 27 16 35 1 27 1 16V7Z"/><path fill="#102535" d="M16 6v23Q6 23 6 16v-6Z"/></svg>OpenDefend</strong>
+<small>CSIRT WORKSPACE</small><nav></nav>
+<footer>● &nbsp; Offline · local</footer>
+</aside>
+<main>
+<header><span>OpenDefend &nbsp; / &nbsp; CSIRT</span><button id="backup">Export backup</button></header>
+<div id="notice" role="status"></div>
+<div class="bar"><h1></h1><div><button id="load">Import JSON</button> <button id="new" class="primary">＋ New case</button></div></div>
+<input hidden id="upload" type="file" accept=".json">
+<section id="content"></section>
+</main>
+<dialog><form id="create"><h2>Create case</h2>
+<label>Case ID<input name="id" required maxlength="80" placeholder="INC-42"></label>
+<label>SHA-256<input name="sha" required pattern="[a-fA-F0-9]{64}" placeholder="64 hexadecimal digits"></label>
+<label>Priority<select name="priority"><option>Unrated</option><option>High</option><option>Medium</option><option>Low</option></select></label>
+<p id="error" role="alert"></p>
+<button type="button" id="cancel">Cancel</button> <button class="primary">Create</button></form></dialog>
+<script src="knowledge.js"></script>
+<script src="workspace.js"></script>
+</html>
