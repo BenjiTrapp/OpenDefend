@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>OpenDefend · CSIRT</title>
 <link rel="icon" type="image/png" href="opendefend-royal.png">
 <link rel="stylesheet" href="workspace.css">
@@ -13,7 +13,7 @@
 <footer>● &nbsp; Offline · local</footer>
 </aside>
 <main>
-<header><span>OpenDefend &nbsp; / &nbsp; CSIRT</span><div class="header-actions"><button id="backup">Export backup</button><button id="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm0-6 1.1 2.2 2.4.5 2-1.3 2.1 2.1-1.3 2 .5 2.4L21 11.5v3l-2.2 1.1-.5 2.4 1.3 2-2.1 2.1-2-1.3-2.4.5L12 21l-1.1-2.2-2.4-.5-2 1.3-2.1-2.1 1.3-2-.5-2.4L3 12l2.2-1.1.5-2.4-1.3-2 2.1-2.1 2 1.3 2.4-.5Z"/></svg></button></div></header>
+<header><span>OpenDefend &nbsp; / &nbsp; CSIRT</span><div class="header-actions"><button id="obsidian">Obsidian</button><button id="backup">Export backup</button><button id="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm0-6 1.1 2.2 2.4.5 2-1.3 2.1 2.1-1.3 2 .5 2.4L21 11.5v3l-2.2 1.1-.5 2.4 1.3 2-2.1 2.1-2-1.3-2.4.5L12 21l-1.1-2.2-2.4-.5-2 1.3-2.1-2.1 1.3-2-.5-2.4L3 12l2.2-1.1.5-2.4-1.3-2 2.1-2.1 2 1.3 2.4-.5Z"/></svg></button></div></header>
 <div id="notice" role="status"></div>
 <div class="bar"><h1></h1><div><button id="load">Import JSON</button> <button id="new" class="primary">＋ New case</button></div></div>
 <input hidden id="upload" type="file" accept=".json">
@@ -31,9 +31,14 @@
 <label>Priority<select name="priority"><option>Unrated</option><option>High</option><option>Medium</option><option>Low</option></select></label>
 <p id="error" role="alert"></p>
 <button type="button" id="cancel">Cancel</button> <button class="primary">Create</button></form></dialog>
+<script src="syntax.js"></script>
 <script src="knowledge.js"></script>
 <script src="onboarding.js"></script>
+<script src="binary.js"></script>
+<script src="reversing.js"></script>
 <script src="lab.js"></script>
 <script src="telemetry.js"></script>
+<script src="workflows.js"></script>
+<script src="workflow-view.js"></script>
 <script src="workspace.js"></script>
 </html>

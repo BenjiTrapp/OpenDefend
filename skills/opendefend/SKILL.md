@@ -5,6 +5,13 @@ description: Triage CSIRT and SOC incidents, analyze malware evidence, document 
 
 # OpenDefend
 
+## /opendefend
+Follow the request after the command, including multiline questions, tasks and pasted context. Answer in the user's language. If there is no request, ask for the goal and offer examples for triage, a timeline and a coverage review. Do not start collecting data.
+
+- For a question, answer directly. For a task, perform the authorized analysis and return the requested deliverable. Ask only for missing context that changes the result.
+- For BloodHound coverage or inventory, load opendefend-bloodhound-quality. For before/after permission changes, load opendefend-bloodhound-review. Combine both when needed. Use supplied skill text if available. State any missing access.
+- For case work, lead with the decision, evidence, gaps and next action. When working in the repository, use bin/opendefend with --workspace for browser exports and --journal for analysis records. Run bin/opendefend verify before handing off a bundle.
+
 Answer the decision at hand. Distinguish sample risk, execution on a particular device and incident scope. For ongoing harm, flag escalation to the incident lead and identify evidence at risk of loss.
 
 ## Intake and custody

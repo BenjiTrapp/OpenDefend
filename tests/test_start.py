@@ -37,6 +37,31 @@ class WorkspaceServerTests(unittest.TestCase):
         health = json.loads(urlopen(base + 'healthz').read())
         self.assertEqual(health, {'ok': True, 'app': 'OpenDefend', 'workspace': 'web'})
 
+    def test_obsidian_requires_local_origin_and_fixed_destination(self):
+        from tempfile import TemporaryDirectory
+
+        def request(action, origin=None, **extra):
+            host = f'127.0.0.1:{self.port}'
+            conn = http.client.HTTPConnection(host, timeout=5)
+            conn.request('POST', '/integration/obsidian', json.dumps(dict(
+                action=action, cases=[dict(case_id='test')], **extra)), headers={
+                    'Origin': origin or 'http://' + host, 'Content-Type': 'application/json',
+                    'X-OpenDefend': 'integration'})
+            response = conn.getresponse()
+            body = response.read()
+            conn.close()
+            return response.status, body
+
+        self.assertEqual(request('push')[0], 409)
+        self.assertEqual(request('zip')[1][:2], b'PK')
+        with TemporaryDirectory() as tmp:
+            self.server.obsidian_vault = Path(tmp)
+            self.assertEqual(request('push', origin='https://invalid.example')[0], 403)
+            self.assertEqual(request('push', path='/tmp')[0], 400)
+            status, data = request('push')
+            self.assertEqual(status, 201)
+            self.assertTrue((Path(tmp) / json.loads(data)['folder'] / 'Index.md').is_file())
+
     def test_lab_launch_is_local_fixed_and_opt_in(self):
         def launch(path, origin=None, body=None, method='POST'):
             conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=5)

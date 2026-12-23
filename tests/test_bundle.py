@@ -1,3 +1,5 @@
+import base64
+import io
 import hashlib
 import json
 from pathlib import Path
@@ -39,6 +41,30 @@ class BundleTests(unittest.TestCase):
         self.assertEqual([x['stream'] for x in timeline], ['production','analyst','analyst'])
         with self.assertRaises(ValueError):
             bundle(self.dest, self.case, self.sources)
+
+    def test_screenshot_and_query_custody(self):
+        from src.harnesses.integrity import verify
+        buf = io.BytesIO()
+        Image.new('RGB', (4, 4)).save(buf, format='PNG')
+        raw = buf.getvalue()
+        shot = dict(tool='<Ghidra>', file='../unsafe.png', sha256=SHA,
+                    data='data:image/png;base64,' + base64.b64encode(raw).decode())
+        saved = dict(self.case, screenshots=[shot], queries=[dict(platform='mde', text='DeviceProcessEvents')])
+        path = self.dest.parent / 'workspace.json'
+        path.write_text(json.dumps(saved))
+        with self.assertRaisesRegex(ValueError, 'Screenshot'):
+            bundle(self.dest, self.case, self.sources, workspace=path)
+        shot['sha256'] = hashlib.sha256(raw).hexdigest()
+        path.write_text(json.dumps(saved))
+        bundle(self.dest, self.case, self.sources, workspace=path)
+        self.assertEqual(raw, (self.dest / 'inputs/screen-0001.png').read_bytes())
+        self.assertEqual('DeviceProcessEvents', (self.dest / 'queries/draft-0001-mde.kql').read_text())
+        report = (self.dest / 'report.html').read_text()
+        self.assertIn('&lt;Ghidra&gt;', report)
+        self.assertIn('class="syn-key"', report)
+        self.assertIn('class="syn-keyword"', report)
+        self.assertNotIn('<script', report)
+        self.assertTrue(verify(self.dest)['ok'])
 
     def test_journal_mismatch(self):
         with self.assertRaises(ValueError):

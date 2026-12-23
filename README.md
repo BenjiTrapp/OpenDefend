@@ -42,6 +42,24 @@ Open the [local workspace](http://127.0.0.1:8765/) or the [temporary demo](http:
 > [!IMPORTANT]
 > Keep the unauthenticated server on loopback. Browser storage is unencrypted and tied to the browser profile and origin. Use **Export backup** before changing the host, port or profile. Protect exported files like the original evidence.
 
+## Ask OpenDefend
+
+Open this checkout in OpenCode, an OpenChamber session backed by this OpenCode project, or Claude Code. Start a new session and try one of these requests.
+
+```text
+/opendefend Which facts would distinguish a file write from execution?
+/opendefend Build a timeline from the supplied notes and flag gaps.
+/opendefend Compare these two sanitized BloodHound coverage reports.
+```
+
+In Codex, mention `$opendefend` directly or pass the slash command through the launcher. The same launcher syntax works with `--client claude` and `--client opencode`.
+
+```bash
+bin/opendefend-start --client codex --run '/opendefend What should a handoff contain?'
+```
+
+In Case chat, choose a model provider and prefix your question with `/opendefend`. After approval the server includes the three built-in skill instructions with the reviewed text. Offline chat supports its usual case questions with the same prefix. See [client setup](docs/reference.md#skills-and-tests) for global installation.
+
 ## Investigate DEMO-42
 
 ### 1. Check what each sensor saw
@@ -89,6 +107,12 @@ The CLI prints a manifest SHA-256 to stderr. Keep it separately and use [verific
 | Task | Where to start |
 | --- | --- |
 | Import endpoint telemetry | [CSV schemas for Splunk, Defender XDR, Sentinel, CrowdStrike and Elastic](docs/reference.md#edr-and-siem-exports) |
+| Save one case or all cases to a local vault | [Obsidian snapshots](docs/reference.md#obsidian-snapshots) |
+| Review additional forensic integrations | [MCP candidates](docs/reference.md#additional-mcp-candidates) |
+| Map PE / ELF addresses and review Ghidra call sites | [Reversing](docs/reference.md#reversing) |
+| Build a workflow and export a Jupyter notebook | [Workflow canvas](docs/reference.md#workflow-canvas) · [Synthetic notebook](docs/workflow-demo.ipynb) |
+| Design a query from a question | [Query designer](docs/reference.md#query-designer) |
+| Attach tool screenshots and review TDC results | [Lab controls](docs/reference.md#tdc-controls-and-screenshots) |
 | Compare endpoint and lab evidence | [Malware Lab, TDC, Ghidra and REA](docs/reference.md#malware-lab) |
 | Draft a hunt or Sigma rule | [Workspace views and draft validation](docs/reference.md#workspace-views) |
 | Configure a model or read-only tools | [Providers and MCP](docs/reference.md#providers-and-mcp) · [AI clients](docs/reference.md#start-the-workspace-and-connect-models) |

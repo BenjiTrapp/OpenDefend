@@ -42,8 +42,8 @@ const CODEX =
       <input id="setup-api-key" type="password" maxlength="8192" autocomplete="new-password" spellcheck="false"
        placeholder="${ready?(hasKey&&choice===current?'Tab key configured · leave blank to keep it':'Optional if '+env+' is set'):'Local server required'}" ${ready?'':'disabled'}>
       <small>Optional tab-only override. Never saved to disk by OpenDefend. Sent only with an approved request.</small></label>`:
-        choice==='local'?'':`<div class="setup-login"><code>${login?{codex:'codex login',claude:'claude auth login',opencode:'opencode auth login'}[choice]:
-          choice==='aws_bedrock'?'AWS_PROFILE · AWS_DEFAULT_REGION':choice==='custom'?'CUSTOM_ENDPOINT · CUSTOM_API_FORMAT · CUSTOM_API_KEY':choice==='ollama'?'OLLAMA_ENDPOINT':env}</code></div>`}
+        choice==='local'?'':`<div class="setup-login"><code class="syntax">${syntax.highlight(login?{codex:'codex login',claude:'claude auth login',opencode:'opencode auth login'}[choice]:
+          choice==='aws_bedrock'?'AWS_PROFILE · AWS_DEFAULT_REGION':choice==='custom'?'CUSTOM_ENDPOINT · CUSTOM_API_FORMAT · CUSTOM_API_KEY':choice==='ollama'?'OLLAMA_ENDPOINT':env)}</code></div>`}
       <div class="setup-connection" role="status">${esc(status)}</div>
       ${choice==='local'?'':`<label class="field model-field">Model ID<input id="model" maxlength="256"  ${cli.includes(choice)?'':'required'} value="${esc(model)}" placeholder="${cli.includes(choice)?'Use CLI default':'Provider model identifier'}"></label>`}`
   }
@@ -91,8 +91,8 @@ const CODEX =
       <div class="setup-links"><a class="button primary" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open local ${path==='mcp'?'MCP tools':'settings'} ↗</a>
       ${path==='settings'?`<a href="${esc(link.replace('#settings','#mcp'))}" target="_blank" rel="noopener noreferrer">Go to MCP tools ↗</a>`:''}</div>
       <details class="setup-help"><summary>Server not running?</summary><p>From the OpenDefend folder, run these commands once. Skip init if already installed.</p>
-      <pre>${/Windows/i.test(navigator.userAgent)?'py -3':'python3'} bin/opendefend init
-${/Windows/i.test(navigator.userAgent)?'py -3':'python3'} bin/opendefend-start --client none</pre>
+      ${syntax.block((/Windows/i.test(navigator.userAgent)?'py -3':'python3')+' bin/opendefend init\n'+
+        (/Windows/i.test(navigator.userAgent)?'py -3':'python3')+' bin/opendefend-start --client none','shell')}
       <p>To move cases, export a backup here and import it in the local workspace.</p></details>
     </div></section>`
   }
@@ -103,7 +103,7 @@ ${/Windows/i.test(navigator.userAgent)?'py -3':'python3'} bin/opendefend-start -
       ${direct?'':`<ol class="setup-steps"  aria-label="Setup progress">${steps.map((label,i)=>`<li data-state="${i===step?'current':i<step?'complete':'upcoming'}" ${i===step?'aria-current="step"':''}>
       <button type="button" data-step="${i}" ${i>step?'disabled':''}><span class="setup-step-number">${i<step?tick:i+1}</span><span>${label}</span></button></li>`).join('')}</ol>`}
       <form class="setup-card"><div class="setup-card-heading"><span class="setup-eyebrow">${direct?'LOCAL INTEGRATIONS':'STEP '+(step+1)+' OF 3'}</span>
-      <h3>${direct?'MCP tools':steps[step]}</h3><p>${['Use an API key or a CLI login you already have.','Choose the tools to show in Malware Lab and Case chat. Checking a server lists its tools only.','Review your setup. No model or tool runs when you save.'][step]}</p></div>
+      <h3>${direct?'MCP tools':steps[step]}</h3><p>${['Use an API key or a CLI login you already have.','Choose the tools to show in Lab &amp; tools and Case chat. Checking a server lists its tools only.','Review your setup. No model or tool runs when you save.'][step]}</p></div>
       ${step===0?providerFields():step===1?mcpFields():`<dl class="setup-summary">${[['Provider',labels[choice]],['Model',model||(choice==='local'?'Local rules':'CLI default')],['MCP tools',[...enabled].join(', ')||'None'],['Context','Review each request before sending']].map(([key,value])=>`<div><dt>${key}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`}
       <div class="setup-footer"><span>${step?'Changes apply to this tab only.':'You can change providers later in Settings.'}</span>
       <div>${step&&!direct?'<button type="button" class="button" id="back">Back</button>':''}

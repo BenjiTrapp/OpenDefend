@@ -1,5 +1,7 @@
 """Generate a private, reproducible case directory from captured inputs."""
+import base64
 import hashlib
+import io
 import platform
 import json
 import shutil
@@ -80,6 +82,28 @@ def snapshots(case, output):
         image.save(output / f'evidence-{index:04}.png')
 
 
+def preserve_screenshots(saved, evidence):
+    from PIL import Image
+
+    for index, shot in enumerate(saved.get('screenshots', []), 1):
+        if not isinstance(shot, dict) or not isinstance(shot.get('data'), str):
+            raise ValueError('Invalid screenshot')
+        prefix, _, encoded = shot['data'].partition(',')
+        formats = {'data:image/png;base64': 'PNG', 'data:image/jpeg;base64': 'JPEG'}
+        if prefix not in formats or len(encoded) > 2796204:
+            raise ValueError('Expected a PNG or JPEG up to 2 MiB')
+        raw = base64.b64decode(encoded, validate=True)
+        if len(raw) > 2 * 1024**2 or hashed(raw) != shot.get('sha256'):
+            raise ValueError('Screenshot size or SHA-256 mismatch')
+        with Image.open(io.BytesIO(raw), formats=[formats[prefix]]) as image:
+            image.verify()
+        name = f"screen-{index:04}.{formats[prefix].lower()}"
+        (evidence / name).write_bytes(raw)
+        yield dict(file=name, size=len(raw), sha256=hashed(raw), source=shot.get('tool'),
+                   location=shot.get('location'), observation=shot.get('observation'),
+                   attached_utc=shot.get('at'), report=shot.get('report'))
+
+
 def bundle(target, case, sources, attachments=(), journal=None, browser='auto', workspace=None, collection=None):
     target = target.absolute()
     if target.exists() or target.is_symlink():
@@ -108,13 +132,14 @@ def bundle(target, case, sources, attachments=(), journal=None, browser='auto', 
             if (not isinstance(saved, dict) or saved.get('case_id') != case['case_id']
                     or saved.get('sha256') != case['sha256']):
                 raise ValueError('Workspace ID or SHA-256 mismatch')
-            for field in ('notes', 'assessments', 'journal', 'tasks', 'lab_reports'):
+            for field in ('notes', 'assessments', 'journal', 'tasks', 'lab_reports', 'queries', 'screenshots', 'workflows'):
                 if not isinstance(saved.get(field, []), list):
                     raise ValueError('Invalid workspace field: ' + field)
             case = dict(case)
-            for field in ('notes', 'assessments', 'priority', 'status', 'tasks', 'lab_reports'):
+            for field in ('notes', 'assessments', 'priority', 'status', 'tasks', 'lab_reports', 'queries', 'screenshots', 'workflows'):
                 if field in saved:
                     case[field] = saved[field]
+            inventory.extend(preserve_screenshots(saved, evidence))
             entries = analysis_log(b'\n'.join(json.dumps(e).encode() for e in saved.get('journal', [])),
                                    case['sha256'], workspace=True)
             (evidence / 'workspace.json').write_bytes(data)
@@ -146,12 +171,21 @@ def bundle(target, case, sources, attachments=(), journal=None, browser='auto', 
         for name, query in case['drafts'].items():
             (queries / name).write_text(query+'\n', encoding='utf-8')
             record('Generate draft', file='queries/'+name, executed=False)
+        extensions = {'mde': 'kql', 'sentinel': 'kql', 'elastic': 'kql', 'splunk': 'spl', 'crowdstrike': 'cql'}
+        for index, draft in enumerate(case.get('queries', []), 1):
+            if (not isinstance(draft, dict) or not isinstance(draft.get('text'), str)
+                    or not isinstance(draft.get('platform'), str) or draft['platform'] not in extensions):
+                raise ValueError('Invalid workspace query')
+            platform_id = draft['platform']
+            name = f'draft-{index:04}-{platform_id}.{extensions[platform_id]}'
+            (queries / name).write_text(draft['text'], encoding='utf-8')
+            record('Preserve query draft', file='queries/'+name, executed=False)
         write_json(stage/'case.json', case)
         timeline = [dict(e, stream='production') for e in (case['production'] or {}).get('events', [])]
         timeline.extend(dict(e, stream='collection' if e.get('origin')=='collector' else 'analyst') for e in entries)
         write_json(stage/'timeline.json', sorted(timeline, key=lambda e: e['utc']))
         write_json(stage/'analysis.json', dict(sample=case['sha256'], lab=case['artifacts'],
-                                              journal=entries, notes=case.get('notes', []),
+                                              lab_reports=case.get('lab_reports', []), journal=entries, notes=case.get('notes', []),
                                               assessments=case.get('assessments', []), next_steps=case['next_steps']))
         (stage/'report.html').write_text(render(case), encoding='utf-8')
         images = stage/'screenshots'

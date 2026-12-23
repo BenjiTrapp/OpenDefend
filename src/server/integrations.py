@@ -13,6 +13,7 @@ import sys
 import tempfile
 from urllib.parse import urlsplit
 from src.providers import ghidra
+from src.shared.commands import expand_command
 from src.shared.runtime import ROOT, STATE, interpreter
 from src.shared.mcp_packages import executable, package_paths
 
@@ -119,6 +120,7 @@ def chat(provider, model, prompt, tab_key=None):
         raise Invalid('Invalid model identifier.')
     if not model and provider not in CLIS:
         raise Invalid('Enter a model ID in Settings.')
+    prompt = expand_command(prompt, isolated=True)
     if provider in CLIS:
         cmd = {
             'codex': ['codex', 'exec', '--ephemeral', '--ignore-user-config', '--skip-git-repo-check',
@@ -152,7 +154,8 @@ def servers(path=None, tdc=None):
     entries = json.loads(Path(path).read_text())['mcpServers'] if path else {}
     bundled = dict(command=sys.executable, args=[str(Path(__file__).with_name('local_mcp.py'))])
     entries.setdefault('tdc', dict(bundled, mode='Built-in MCP · local dashboard', actions={'tdc_status': {}}))
-    network = {'tdc_network_runs': {'sha256': '$sha256'},
+    network = {'tdc_verdict': {'sha256': '$sha256'},
+               'tdc_network_runs': {'sha256': '$sha256'},
                'tdc_network_report': {'sha256': '$sha256', 'report_id': '$report_id'}}
     exports = os.getenv('OPENDEFEND_EXPORTS')
     if not exports and (STATE / 'exports').is_dir():

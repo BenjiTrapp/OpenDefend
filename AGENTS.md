@@ -1,5 +1,11 @@
 # OpenDefend instructions
 
+Use syntax highlighting for code, queries, rules and structured output, including
+editable views and offline reports. Preserve the original text for copy and export.
+
+For a message beginning with the standalone command `/opendefend`, load the
+`opendefend` skill and treat the remaining text as the request.
+
 For CSIRT incident triage, malware or forensic evidence analysis, endpoint scoping,
 threat hunting, detection engineering or BloodHound quality review in this repository
 or a case workspace:

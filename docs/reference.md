@@ -5,7 +5,7 @@
 Run the commands below from the repository root. Unless a platform is specified, the shell examples use Bash.
 
 - [Installation and launch](#installation-and-launch) · [Local lab launch](#local-lab-launch)
-- [Workspace views](#workspace-views) · [Malware Lab](#malware-lab) · [EDR and SIEM exports](#edr-and-siem-exports)
+- [Workflow canvas](#workflow-canvas) · [Workspace views](#workspace-views) · [Malware Lab](#malware-lab) · [EDR and SIEM exports](#edr-and-siem-exports)
 - [Investigation bundles](#create-an-investigation-bundle) · [Evidence capture](#evidence-capture-and-documentation) · [Verification](#verify-before-handoff)
 - [Providers and MCP](#providers-and-mcp) · [Model clients](#start-the-workspace-and-connect-models) · [Optional integrations](#optional-integrations)
 - [Skills and tests](#skills-and-tests)
@@ -32,14 +32,86 @@ bin/opendefend init --rea-launcher /absolute/path/to/rea-launcher
 
 On Windows prefix the commands with `py -3`. Select only the tools you trust. Missing AI clients use npm in `.opendefend/clients`. TDC uses the supplied checkout, a sibling checkout, or a fresh Git clone of the upstream default branch. The installer installs its Python dashboard and MCP dependencies. VM setup is separate. Use a reviewed checkout for controlled installations. The optional portable ZIP installer accepts `ghidra`, `rea` and `splunk`, checks an independently obtained digest, and extracts under `.opendefend/tools`. It does not install a JDK, native installers, plugins, licensed services or system packages. Provide those separately when required. Repeating init preserves existing settings unless explicitly changed. Windows without symlink privileges uses skill copies.
 
+## Reversing
+
+Select **Lab & evidence → Reversing**. Link the sample SHA-256 in **Lab & tools** first. On an isolated workstation select an approved copy of up to 64 MiB and choose **Verify & map**. The browser verifies the case digest before parsing. File bytes stay local. The derived map is temporary. Save **Export layout JSON** before reloading and preserve the original separately.
+
+- **Static file map** lists PE32/PE32+ sections or ELF32/ELF64 load segments, file ranges, virtual addresses, declared permissions, entry point and Shannon entropy. High entropy and writable executable regions are review cues only. Unrecognized formats still get a file-wide entropy measurement.
+- **Address lookup** accepts hexadecimal VA, file offset and, for PE, RVA. It shows every matching declared range. A memory-only region has no file offset. Verify relocation and the Ghidra image base before comparing addresses. Truncated tables, unsupported counts and invalid file ranges may prevent mapping.
+- **Ghidra function index** requires a report from the current [Ghidra script](../web/ghidra/OpenDefendReport.java). Existing reports remain usable. Filter by function name, entry or incoming call site. A value such as `00000004 in 00000000` shows the call address followed by the containing function entry. The exporter reads up to 500 functions and 8 call sites among the first 64 references to each entry. Indirect calls may be absent.
+- **Review** prepares a journal draft for the selected region or function. Check the observation, enter the analyst and tool version, then record it. The draft is temporary until saved. Keep production and lab conclusions separate.
+
 ## Malware Lab
 
-Open [Malware Lab](http://127.0.0.1:8765/#lab) with an active case. Link a SHA-256 or select a local sample to calculate it. File inspection reads bytes locally and never executes the sample.
+Open [Lab & tools](http://127.0.0.1:8765/#lab) with an active case. Link a SHA-256 or select a local sample to calculate it. File inspection reads bytes locally and never executes the sample.
 
 - **TDC** — Import a network report JSON or retrieve an existing matching run via MCP. OpenDefend automatically checks timing by process and destination. A periodic candidate needs at least five distinct timestamps, a mean interval of at least one second and a coefficient of variation at most 0.20. Simulated destinations are excluded from this calculation. Regular polling can be benign. Review the referenced events and TDC flags before citing a finding. A sample alone provides no network history.
 - **REA** — Import a [reviewed static observation](#edr-and-siem-exports). Record the source location and limitations so the next analyst can check whether the code path was reachable.
 - **Ghidra** — Check the local installation via MCP or set `GHIDRA_HOME` to the installation directory. For read-only project summaries set `OPENDEFEND_GHIDRA_PROJECT` to an existing .gpr file and `OPENDEFEND_GHIDRA_PROGRAM` to the exact root-level program name before starting OpenDefend. Close the project in Ghidra first. The adapter reads existing analysis. Alternatively run [OpenDefendReport.java](../web/ghidra/OpenDefendReport.java) from Ghidra Script Manager and import the JSON. Keep the original reports separately for verification.
 - **Investigations** — Track tasks and filter the timeline. Preview endpoint CSV matches before adding them to the case. Review lab and production evidence separately in Findings and verify file hashes in Evidence.
+
+### TDC controls and screenshots
+
+Launch with `bin/opendefend-start --client none --tdc-dir ../transportable-detonation-chamber` for a trusted sibling checkout. The TDC dashboard listens on loopback port 9000. In **Lab & tools**, start TDC, check **Service status**, then use **Read TDC verdict** or **Find TDC runs**. The verdict summarizes the response for a hash. Confirm the specific run separately in the network report. The integration does not submit samples. TDC blocks framing, so **Open dashboard** opens its full controls in a separate tab.
+
+**Read REA export** reads `rea.json` in the sample hash directory under `OPENDEFEND_EXPORTS`. Use **Attach screenshot** under a report to prefill the tool, location and report digest. Alternatively use **Screenshots** for any tool. Select one window with the browser picker or import an original PNG or JPEG up to 2 MiB. Check the preview and record the observation and limitations. The recorded time is the attachment time. Preserve original acquisition details in the journal.
+
+Images count against browser storage. Export a backup immediately if the workspace reports temporary storage. Case JSON and backups contain the original images. Skill handoff includes metadata only for screenshots. A CLI bundle created with `--workspace` verifies image digests, preserves originals under `inputs/`, and includes the images and lab results in the offline report.
+
+### Query designer
+
+Select a case and open **Detection → Query designer**. Choose Splunk SPL, Defender or Sentinel Kusto KQL, Falcon LogScale CQL or Elastic Kibana KQL. Enter a question such as “Which hosts started PowerShell in the last 24 hours?” and optionally specify an index or known fields. **Model settings** configures the provider. **Review AI request** lets you redact the prompt before approval. The designer adds no automatic case context. Check the draft, edit it and save a copy to the case. Manual drafts work offline without a sample hash. Bundles preserve saved drafts in `queries/`. The designer never executes queries.
+
+## Workflow canvas
+
+Open a case and select **Casework → Workflow canvas**. Try **Case overview** in the synthetic demo. Set a goal, run the workflow, select an output and choose **Export .ipynb**. The goal guides prompt steps. Other steps use the explicit connections and settings.
+
+- Use **New from template** for a separate graph. Choose **Blank canvas** to start from scratch. Each case supports 30 graphs of up to 24 steps each.
+- Select a step and **Add step** to extend that branch. Use **Connect inputs** to join branches or remove links. A join concatenates rows. Overlapping inputs may count the same record more than once. Move steps by dragging or using arrow keys. **Arrange** restores the automatic layout.
+- **Run workflow** processes the entire graph in dependency order. A failure stops subsequent steps. Inspect partial results or export them before changing the definition. Definitions, including goals and prompt text, save in the case. File selections and run results clear when you leave this view or switch workflows.
+
+| Source or step | Input and limits |
+| --- | --- |
+| Raw logs → Sysmon | UTF-8 JSONL, one Sysmon event per line. Supports flat EventID fields, Event.System and winlog.event_id. Check provider and timestamps. |
+| Raw logs → auditd | Linux audit text with type and msg=audit(timestamp:serial). Counts records. Correlate serials before drawing conclusions about actions. |
+| Raw logs → Filter | UTF-8 lines or JSONL up to 4 MiB, 10,000 rows and 32 KiB per line. Filters match literal text. Missing time offsets leave UTC empty. |
+| Splunk | Link the case SHA-256. Select a projected CSV with epoch,host,sha256,kind or confirm the configured Splunk endpoint_export action. The built-in adapter reads a local CSV. A live read needs an approved read-only MCP adapter returning matching sha256 and events. No SPL is submitted by the canvas. |
+| Binary layout | **Static file review** maps PE sections and ELF load segments, then groups them by permissions. Link the sample SHA-256 before running. Export a notebook for a snapshot of the results. |
+| File fingerprint | Select an approved copy up to 64 MiB in an isolated environment. Check the local SHA-256 and file header. |
+| Malware reports | Use existing TDC, REA and Ghidra summaries from Lab & tools. No sample execution. |
+| Group & chart | Choose a field. Counts remain separated by evidence stream. The chart passes rows through for subsequent steps. |
+| AI prompt | Configure a provider in Settings first. Review each request, including the goal, prompt, top groups and any prior AI excerpts. Remove sensitive data before sending. Model output is a hypothesis. |
+
+The notebook includes the graph, timestamps, available source digests, up to 100 groups and 20 sample rows per step. Raw lines are omitted. Treat the export as sensitive. The Python cells redraw the top 12 counts without network access. They do not repeat collection or model requests.
+
+## Obsidian snapshots
+
+Use a private, approved local vault. Obsidian sync, plugins and backup services may copy the contents. Exports are unencrypted. No API key, Obsidian plugin or running Obsidian process is required.
+
+```bash
+bin/opendefend-start --client none --obsidian-vault "$HOME/Documents/IncidentVault"
+```
+
+Pass an existing folder outside the served web directory. Alternatively set `OPENDEFEND_OBSIDIAN_VAULT`. The workspace accepts exports only from a matching IPv4 loopback origin. Select **Obsidian** in the header, check the scope and destination, then **Push to vault**. **Download ZIP** works with the local server even without a configured vault. Extract the full folder into the vault.
+
+Each export creates a new dated snapshot with a unique suffix. Start at `Index.md`. Relative links lead to case notes, inventories, production timelines, lab reports, journal entries, findings, assessments, tasks, workflows and fenced query drafts. Original screenshot attachments are checked against the stored SHA-256 before publication. Source filenames and case IDs cannot select filesystem paths. Earlier snapshots are left intact.
+
+- **Restore** by importing `workspace.json` in OpenDefend or the individual `Case-001/case.json`. Use a workspace without conflicting case IDs.
+- **Integrity** is recorded in `manifest.json`. These hashes describe the exported files. Retain the verified OpenDefend investigation bundle and original evidence separately.
+- **Scope** is the current browser workspace, up to 500 cases and 32 MiB of request data per export. Select individual cases for larger workspaces. Samples, original external logs, unsaved chat and tool outputs, temporary file maps and notebook runs are outside the saved case. Save findings and journal entries before exporting.
+
+## Additional MCP candidates
+
+These are integration candidates reviewed against the documented interfaces. No third-party servers are installed by this list.
+
+| Candidate | Use in OpenDefend | Integration boundary |
+| --- | --- | --- |
+| [Hayabusa MCP](https://github.com/msadigo/mcp-hayabusa) | Windows EVTX timelines and rule inventory via `scan_evtx` and `get_hayabusa_rules` | First choice for Windows cases. Requires Hayabusa and a fixed approved log source. Preserve the full report separately from the returned preview. |
+| [AWS sample PCAP Analyzer](https://github.com/aws-samples/sample-pcap-analyzer-mcp) | Review recorded PCAP files and compare traffic timelines with TDC | Needs tshark. Limit the adapter to offline file analysis. Leave live capture and payload extraction disabled. |
+| [ThreatFlux File Scanner](https://github.com/ThreatFlux/file-scanner) | File metadata and approved YARA matches over stdio | Restrict input to an isolated copy and vetted rules. Verify offline operation before use with case data. |
+| [Obsidian MCP](https://github.com/cyanheads/obsidian-mcp-server) | Optional note search via Obsidian Local REST API | Separate from local snapshot export. Restrict any future search integration to an approved vault and read-only actions. |
+
+OpenDefend can discover local stdio and loopback HTTP tools. The browser only supplies case SHA-256 and report ID placeholders to explicitly configured actions. Directory selection, arbitrary search arguments and structured import of new result schemas require an adapter or fixed server-side configuration. Check tool names and schemas against the installed version and validate with synthetic fixtures before enabling actions.
 
 ## Providers and MCP
 
@@ -50,7 +122,7 @@ The provider wizard adapts [OpenHack's three-step onboarding](https://github.com
 - AWS Bedrock uses boto3 Converse, the standard AWS credential chain, a configured region and a compatible model or inference profile ID. Codex, Claude Code and OpenCode use installed CLIs and their own accounts. A detected executable or key does not establish authentication, quota or reachability. Provider charges and retention depend on the account. Only use trusted clients and approved, sanitized text.
 - **Case chat** uses local rules by default. Model requests include the reviewed question and editable case counts. Each request is independent. Tool output and raw evidence are never forwarded automatically. Save model output as a hypothesis and MCP output as an unverified finding only after review.
 
-The built-in MCP server uses stdio. **Malware Lab** and **Case chat** expose configured actions. **Check tools** lists advertised names without invoking them. TDC reads the local dashboard on port 9000. With `--tdc-dir` it uses the checkout's MCP server for status, Sysmon statistics and existing results. The default export adapters read `.opendefend/exports/<lowercase-sha256>/` or the equivalent directory under `OPENDEFEND_EXPORTS`. Use `splunk.csv`, `mde.csv`, `sentinel.csv`, `crowdstrike.csv`, `elastic.csv`, or analyst-reviewed `rea.json` in the REA summary format below and `ghidra.json` from the Ghidra script. The per-file limit is 16 MiB. Export adapters do not query live services.
+The built-in MCP server uses stdio. **Lab & tools** and **Case chat** expose configured actions. **Check tools** lists advertised names without invoking them. TDC reads the local dashboard on port 9000. With `--tdc-dir` it uses the checkout's MCP server for status, Sysmon statistics and existing results. The default export adapters read `.opendefend/exports/<lowercase-sha256>/` or the equivalent directory under `OPENDEFEND_EXPORTS`. Use `splunk.csv`, `mde.csv`, `sentinel.csv`, `crowdstrike.csv`, `elastic.csv`, or analyst-reviewed `rea.json` in the REA summary format below and `ghidra.json` from the Ghidra script. The per-file limit is 16 MiB. Export adapters do not query live services.
 
 For live integrations point `SPLUNK_MCP_URL`, `REA_MCP_URL`, `GHIDRA_MCP_URL` or another adapter's corresponding variable to a loopback Streamable HTTP endpoint. Discover tools first, then set the matching `*_MCP_ACTIONS` to a JSON object mapping trusted read-only tool names to fixed arguments. Alternatively use `--mcp-config`. This example illustrates the configuration shape. Replace example ports, executable paths and action names with those of your local services.
 
@@ -150,7 +222,7 @@ bin/opendefend-start --client claude --prompt "Review the exported case."
 bin/opendefend-start --install-skills --setup-only   # link skills globally for all model CLIs
 ```
 
-- **OpenCode:** the project config `.opencode/opencode.json` selects the `opendefend` primary agent, and `.opencode/skills` links all three skills. In the TUI choose any configured model, including local providers, with `/models`. One-shot runs use `--run --model provider/model`. Existing OpenCode versions may expose `$opendefend` or `@opendefend` as the skill reference.
+- **OpenCode:** the project config `.opencode/opencode.json` selects the `opendefend` primary agent, and `.opencode/skills` links all three skills. In the TUI choose any configured model, including local providers, with `/models`. One-shot runs use `--run --model provider/model`. The project command in `.opencode/commands/opendefend.md` passes the full request to the main skill. OpenChamber uses the connected OpenCode project's commands. Global installation also links the command under `${XDG_CONFIG_HOME:-~/.config}/opencode/commands`. Existing files are preserved. Reload the client after installation.
 - **Codex and Claude Code:** project skills are linked under `.agents/skills` and `.claude/skills`, and `AGENTS.md` (with `CLAUDE.md` symlinked to it) provides the shared instructions. Use `--install-skills` to link the skills into `~/.config/opencode/skills`, `~/.agents/skills`, `~/.claude/skills` and `${CODEX_HOME:-~/.codex}/skills` so OpenDefend also works from other case directories.
 - **Other models or chat clients:** keep the server running with `--client none`, export a case from the workspace with **Skill handoff**, and paste it into the approved model session. No case data is sent automatically. The workspace has no authentication. Keep it on `127.0.0.1` and do not expose it to untrusted networks.
 - The launcher prints the workspace URL (`http://127.0.0.1:8765/` by default) and stops the server when the AI client exits or on Ctrl+C. Use `--port 0` for any free port, `--no-browser` on headless hosts and `--verbose` for request logs.
@@ -180,8 +252,8 @@ To preview a synthetic case, open one of these URLs in a new tab with the local 
 In the browser workspace, **Create case** only requires a case ID. Enable **Add a sample or SHA-256** to paste a known hash or select a sample to calculate its SHA-256 locally. The browser reads the file into memory without executing, uploading or saving it. Selecting a file replaces the manual hash. Hash-based hunt and Sigma drafts, CLI bundles and matching CLI imports require a hash.
 
 - **Cases** filters by case ID, host or hash. **Investigations** shows next steps and the UTC event timeline. A case without production or lab data can be enriched with a matching CLI case ID and hash. Use a distinct ID for additional populated runs.
-- **Malware Lab** separates TDC and REA. **Findings** records analyst notes. **Evidence** contains snapshots, the analysis journal, source hashes and case JSON.
-- **Threat Hunting** offers downloadable queries and a combined JSON export. **Detection Engineering** provides a Sigma draft. Case exports include all built-in drafts. Validate the target schema and time window before use. No search runs automatically.
+- **Lab & tools** separates TDC, Ghidra and REA. **Findings** records analyst notes. **Evidence** contains snapshots, the analysis journal, source hashes and case JSON.
+- **Query designer** offers downloadable queries and a combined JSON export. **Detection Engineering** provides a Sigma draft. Case exports include all built-in drafts. Validate the target schema and time window before use. No search runs automatically.
 - **Evidence graph** links sample, source and host. Select a host to inspect its evidence. Edges represent reports, not network connections. **Case chat** defaults to local keyword matching. Ask “Which hosts?”, “Process starts host:LAB-02”, “Journal”, “TTPs” or “Next steps”. Chat history stays in the tab.
 - **TTPs & Hardening**, **BloodHound** and **Deception** support case-linked assessments. OpenDefend control recommendations are local interpretations. Require specific behavior evidence for each classification, and an AI context for ATLAS.
 - **Skill handoff** downloads the case for manual review before sharing it with an approved AI session. The workspace sends no case data automatically.

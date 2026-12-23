@@ -12,12 +12,12 @@ import time
 import webbrowser
 
 from src.providers.ghidra import ghidra_home
+from src.shared.commands import SKILLS, expand_command
 from src.shared.runtime import STATE, interpreter, scripts
 from src.server.integrations import servers
 from src.server.workspace import WEB_ROOT, make_server, workspace_url
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILLS = ('opendefend', 'opendefend-bloodhound-quality', 'opendefend-bloodhound-review')
 PROJECT_LINK_ROOTS = ('.opencode/skills', '.agents/skills', '.claude/skills')
 CLIENTS = ('auto', 'opencode', 'codex', 'claude', 'none')
 LOOPBACK = {'127.0.0.1', 'localhost', '::1'}
@@ -28,10 +28,10 @@ def skill_sources(root=ROOT):
 
 
 def ensure_link(source, target, relative=False):
-    """Create a skill link without replacing unrelated user content."""
+    """Create a skill or command link without replacing unrelated user content."""
     source = Path(source).resolve()
     target = Path(target)
-    if not source.is_dir():
+    if not source.exists():
         return 'missing', target
     if target.is_symlink():
         try:
@@ -45,12 +45,16 @@ def ensure_link(source, target, relative=False):
     target.parent.mkdir(parents=True, exist_ok=True)
     link_target = os.path.relpath(source, target.parent) if relative else str(source)
     try:
-        target.symlink_to(link_target, target_is_directory=True)
+        target.symlink_to(link_target, target_is_directory=source.is_dir())
     except OSError:
         if os.name != 'nt':
             raise
         # Standard Windows accounts may lack symlink privileges.
-        shutil.copytree(source, target, ignore=shutil.ignore_patterns('__pycache__'))
+        if source.is_dir():
+            shutil.copytree(source, target, ignore=shutil.ignore_patterns('__pycache__'))
+        else:
+            with target.open('xb') as output:
+                output.write(source.read_bytes())
         return 'copied', target
     return 'linked', target
 
@@ -120,6 +124,7 @@ def detect_client():
 
 
 def client_command(client, root=ROOT, model=None, prompt=None, run=False):
+    prompt = expand_command(prompt)
     root = str(root)
     if client == 'opencode':
         if run:
@@ -169,6 +174,8 @@ def build_parser():
         description='Start the OpenDefend browser workspace and connect OpenCode, Codex, Claude Code or another model.')
     parser.add_argument('--host', default='127.0.0.1', help='Bind address (default: loopback 127.0.0.1)')
     parser.add_argument('--port', type=int, default=8765, help='Port, or 0 for an available port')
+    parser.add_argument('--obsidian-vault', type=Path, default=os.getenv('OPENDEFEND_OBSIDIAN_VAULT') or None,
+                        help='Existing local Obsidian vault for manually requested case snapshots')
     parser.add_argument('--mcp-config', type=Path, help='Trusted local MCP server and action definitions')
     parser.add_argument('--tdc-dir', type=Path, help='Enable TDC dashboard launch from a trusted TDC checkout')
     parser.add_argument('--rea-launcher', type=Path, help='Enable a trusted, no-argument REA executable')
@@ -182,7 +189,7 @@ def build_parser():
                         help='Prompt as a positional argument')
     parser.add_argument('--run', action='store_true', help='Run one non-interactive AI request and exit')
     parser.add_argument('--install-skills', action='store_true',
-                        help='Link the OpenDefend skills into global OpenCode, Codex and Claude skill folders')
+                        help='Link the OpenDefend command and skills into global OpenCode, Codex and Claude skill folders')
     parser.add_argument('--setup-only', action='store_true',
                         help='Prepare links, check dependencies and print the plan without serving')
     parser.add_argument('--no-install', action='store_true',
@@ -199,7 +206,11 @@ def print_links(results):
 
 
 def install_global_skills():
-    return link_skills(global_skill_directories(), relative=False)
+    destinations = global_skill_directories()
+    links = link_skills(destinations)
+    command = Path('commands/opendefend.md')
+    links.append(ensure_link(ROOT / '.opencode' / command, destinations[0].parent / command))
+    return links
 
 
 def should_open_browser(environ=None):
@@ -231,6 +242,11 @@ def main(argv=None):
     if args.model and args.run is False and args.client == 'opencode':
         parser.error('--model with interactive OpenCode requires --run; use /models in the TUI')
 
+    if args.obsidian_vault:
+        vault = args.obsidian_vault.expanduser().resolve()
+        if args.host not in ('127.0.0.1', 'localhost') or not vault.is_dir() or vault.is_relative_to(WEB_ROOT.resolve()):
+            parser.error('Obsidian requires IPv4 loopback and an existing directory outside the web root.')
+        args.obsidian_vault = vault
     links = project_links()
     print_links(links)
     if args.install_skills:
@@ -269,6 +285,7 @@ def main(argv=None):
         server = make_server(host, args.port, web_root=WEB_ROOT, verbose=args.verbose)
     except OSError as exc:
         parser.error(f'Cannot bind {host}:{args.port} ({exc}). Try --port 0 or another port.')
+    server.obsidian_vault = args.obsidian_vault
     if args.tdc_dir or args.rea_launcher:
         if host not in ('localhost', '127.0.0.1'):
             parser.error('Lab launch requires IPv4 loopback')

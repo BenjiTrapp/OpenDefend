@@ -11,7 +11,7 @@ from mcp.server.fastmcp import FastMCP
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from skills.opendefend.scripts.scope import digest
 from src.providers import ghidra
-from src.providers.lab import REPORT, project_network, project_static, projection
+from src.providers.lab import REPORT, project_network, project_static, project_verdict, projection
 from src.providers.exports import rea_summary
 from src.harnesses.incidents import scope
 
@@ -52,6 +52,14 @@ def tdc(path, tool):
 def tdc_status() -> str:
     """Read local TDC service health."""
     return json.dumps(json.loads(tdc('status', 'tdc_status')))
+
+
+@app.tool()
+def tdc_verdict(sha256: str) -> str:
+    """Read an existing TDC verdict for a case hash."""
+    sha = digest(sha256)
+    raw = tdc('detonation/results?sha256=' + sha, 'tdc_verdict')
+    return project_verdict(raw, sha)
 
 
 @app.tool()

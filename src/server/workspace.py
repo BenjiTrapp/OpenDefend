@@ -27,6 +27,7 @@ class WorkspaceServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
     def __init__(self, address, web_root=WEB_ROOT, verbose=False):
+        self.obsidian_vault = None
         self.integrations = {}
         self.integration_slots = threading.BoundedSemaphore(3)
         self.lab_commands = {}
@@ -53,11 +54,14 @@ class WorkspaceHandler(BaseHTTPRequestHandler):
         try:
             self.connection.settimeout(10)
             size = int(self.headers.get('Content-Length', 0))
-            if not 0 < size <= 256000 or self.headers.get_content_type() != 'application/json':
+            limit = 32 * 1024**2 if route == 'obsidian' else 256000
+            if not 0 < size <= limit or self.headers.get_content_type() != 'application/json':
                 return self.send_json(400, {'message': 'Invalid or oversized request. Reduce context.'})
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
                 return self.send_error(400)
+            if route == 'obsidian':
+                return self.obsidian(data)
             return self.send_json(200, integrations.dispatch(self.server.integrations, route, data))
         except integrations.Invalid as exc:
             return self.send_json(400, {'message': str(exc)})
@@ -68,10 +72,34 @@ class WorkspaceHandler(BaseHTTPRequestHandler):
         finally:
             self.server.integration_slots.release()
 
+    def obsidian(self, data):
+        from src.server.obsidian import export
+        vault = self.server.obsidian_vault
+        action = data.get('action')
+        if data == {'action': 'status'}:
+            return self.send_json(200, {'vault': vault.name if vault else None})
+        if action not in ('push', 'zip') or set(data) != {'action', 'cases'}:
+            return self.send_json(400, {'message': 'Invalid export request.'})
+        if action == 'push' and not vault:
+            return self.send_json(409, {'message': 'Start with --obsidian-vault or download a ZIP.'})
+        try:
+            name, payload = export(data['cases'], vault if action == 'push' else None)
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, SyntaxError):
+            return self.send_json(400, {'message': 'Export failed. Check case data, screenshot hashes and vault permissions.'})
+        if payload is None:
+            return self.send_json(201, {'folder': name})
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/zip')
+        self.send_header('Content-Disposition', f'attachment; filename="{name}.zip"')
+        self.send_header('Content-Length', str(len(payload)))
+        self.security_headers()
+        self.end_headers()
+        self.wfile.write(payload)
+
     def do_POST(self):
         route = self.path.removeprefix('/integration/') if self.path.startswith('/integration/') else None
         tool = {'/lab/tdc/start': 'tdc', '/lab/rea/start': 'rea', '/lab/ghidra/start': 'ghidra'}.get(self.path)
-        if not tool and route not in ('settings', 'chat', 'mcp', 'discover', 'install'):
+        if not tool and route not in ('settings', 'chat', 'mcp', 'discover', 'install', 'obsidian'):
             return self.reject_write()
         address, port = self.server.server_address[:2]
         host = self.headers.get('Host', '')

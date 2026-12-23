@@ -69,7 +69,7 @@ const lab = (() => {
       types:[...types].slice(0,50),signals:visible,omitted:total-visible.length}
   }
   function analyze(type,report,sha){
-    if(!['tdc','ghidra','rea'].includes(type)||!report||typeof report!=='object'||Array.isArray(report))
+    if(!['tdc','ghidra','rea','tdc-verdict'].includes(type)||!report||typeof report!=='object'||Array.isArray(report))
       throw Error('Expected a lab report object.')
     const hash=type==='tdc'?report.sample_sha256:report.sha256
     if(!digest(hash)||!digest(sha)||hash.toLowerCase()!==sha.toLowerCase())
@@ -84,6 +84,14 @@ const lab = (() => {
       result.format=clean(report.format)
       result.language=clean(report.language)
       result.functions=number(report.functions)
+      if(Array.isArray(report.functionIndex)){
+        result.functionIndex=report.functionIndex.slice(0,500).map(f=>({
+          name:clean(f?.name,160),entry:clean(f?.entry,64),bytes:number(f?.bytes),
+          callSites:Array.isArray(f?.callSites)?f.callSites.slice(0,8).map(s=>clean(s,64)).filter(Boolean):[],
+          partial:f?.partial===true||f?.callSites?.length>8
+        })).filter(f=>f.name&&f.entry)
+        result.indexPartial=report.indexPartial===true||report.functionIndex.length>result.functionIndex.length
+      }
       result.imports=Array.isArray(report.imports)?report.imports.slice(0,500).map(s=>clean(s,160)).filter(Boolean):[]
       result.networkImports=result.imports.filter(s=>/(?:^|::|!|_)(?:internet|winhttp|http(send|open)|wsa|connect|socket|recv|send|dnsquery|getaddrinfo|curl_)/i.test(s))
     }

@@ -58,7 +58,7 @@ test('Demo never touches local storage',()=>{
   let access=0
   const context=vm.createContext({document,location:{hash:'#demo'},
     localStorage:{getItem(){access++},setItem(){access++}}})
-  for(const name of ['knowledge','workspace']){
+  for(const name of ['syntax','knowledge','workflows','workflow-view','workspace']){
     vm.runInContext(fs.readFileSync(__dirname+'/../web/'+name+'.js','utf8'),context)
   }
   assert.equal(access,0)
@@ -95,7 +95,7 @@ test('Synthetic graph and chat load',()=>{
       value:'',click(){this.onclick()}
     }}
     const context=vm.createContext({document,location:{hash:'#demo-'+view}})
-    for(const name of ['knowledge','workspace']){
+    for(const name of ['syntax','knowledge','workflows','workflow-view','workspace']){
       vm.runInContext(fs.readFileSync(__dirname+'/../web/'+name+'.js','utf8'),context)
     }
     if(view==='graph'){
@@ -129,7 +129,7 @@ test('Evidence demo draws a case-scoped snapshot automatically',()=>{
     getContext(){return {fillRect(){},fillText(t){lines.push(t)}}}
   }}
   const context=vm.createContext({document,location:{hash:'#demo-evidence'}})
-  for(const name of ['knowledge','workspace']){
+  for(const name of ['syntax','knowledge','workflows','workflow-view','workspace']){
     vm.runInContext(fs.readFileSync(__dirname+'/../web/'+name+'.js','utf8'),context)
   }
   assert.ok(lines.some(x=>x.includes('DEMO-42')))
@@ -153,4 +153,33 @@ test('Local sample hash uses file bytes and enables drafts',async()=>{
   assert.equal(hash,'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
   const [record]=merge([],[{case_id:'INC-3',sha256:hash}])
   assert.ok(record.drafts['sigma.yml'].includes(hash))
+})
+
+test('offline slash command keeps case questions local',()=>{
+  const {answer}=require('../web/workspace')
+  assert.match(answer({},'/opendefend'),/Next steps/)
+  assert.equal(answer({},'/opendefend Journal'),answer({},'Journal'))
+})
+
+test('designer uses only the chosen dialect and supplied question and schema',()=>{
+  const {queryPrompt,platforms}=require('../web/workspace')
+  for(const [id,[name]] of Object.entries(platforms)){
+    const prompt=queryPrompt(id,'Which hosts?','index=demo')
+    assert.ok(prompt.includes(name))
+    assert.ok(prompt.includes('Which hosts?'))
+    assert.ok(prompt.includes('index=demo'))
+    assert.ok(!prompt.includes(sha256))
+  }
+})
+
+test('case restore preserves screenshot and draft while excluding image bytes from handoff',()=>{
+  const shot={tool:'Ghidra',location:'addr',observation:'static',file:'copy.png',at:'2026',report:'',sha256,
+    data:'data:image/png;base64,iVBORw0KGgo='}
+  const draft={question:'test',platform:'splunk',text:'index=demo',at:'2026'}
+  const [c]=merge([],[{...base,screenshots:[shot],queries:[draft]}])
+  assert.deepEqual(c.screenshots,[shot])
+  assert.deepEqual(c.queries,[draft])
+  assert.ok(!handoff(c).includes(shot.data))
+  assert.throws(()=>merge([],[{...base,screenshots:[{...shot,data:'data:image/svg+xml;base64,abc'}]}]))
+  assert.throws(()=>merge([],[{...base,queries:[{...draft,platform:'../x'}]}]))
 })
