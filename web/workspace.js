@@ -496,6 +496,7 @@ function start(){
     const history=chats.get(c.case_id)||[]
     chats.set(c.case_id,history)
     const log=$('#messages')
+    const promptColors=provider!=='local'&&syntax.editor($('#prompt'))
     document.querySelectorAll('[data-layout-choice]').forEach(button=>button.onclick=()=>{
       layout=button.dataset.layoutChoice
       if(!demo)try{localStorage.setItem(layoutKey,layout)}
@@ -531,6 +532,7 @@ function start(){
           priority:c.priority,status:c.status,productionEvents:c.production?.events.length??null,
           findings:c.notes.length,journalEntries:c.journal.length,tdcReport:!!c.artifacts.tdc,reaReport:!!c.artifacts.rea})
         $('#review').hidden=false
+        promptColors()
         $('#prompt').focus()
         return
       }
@@ -636,7 +638,7 @@ function start(){
       <p>${esc(providerName(provider)+' '+model)} · Only approved text is sent. Remove identifiers and secrets.</p>
       <form hidden id="queryReview"><label>Review request to ${esc(providerName(provider))}<textarea rows="9" required id="queryPrompt" maxlength="10000"></textarea></label>
       <button class="primary">Approve and generate</button> <button type="button" id="cancelQuery">Cancel</button></form></section>
-      <section><label>Editable draft · Not executed<span class="code-editor"><span class="syntax code-layer" aria-hidden="true"></span><textarea rows="12" id="editor" wrap="off" autocapitalize="off" spellcheck="false" placeholder="Write a query or generate a draft"></textarea></span></label>
+      <section><label>Editable draft · Not executed<textarea rows="12" id="editor" wrap="off" autocapitalize="off" spellcheck="false" placeholder="Write a query or generate a draft"></textarea></label>
       <p>Verify syntax, time range and field mappings before using this draft.</p>
       <div class="line"><button id="copyQuery">Copy</button><button id="downloadQuery">Download</button><button id="keepQuery">Save to case</button></div></section>
       </div><p role="status" id="queryStatus"></p>`)+
@@ -645,7 +647,8 @@ function start(){
   function bindDesigner(c){
     const dialect=$('#dialect'), editor=$('#editor'), question=$('#question'), schema=$('#schemaHint')
     const status=$('#queryStatus'), review=$('#queryReview'), prompt=$('#queryPrompt')
-    const colorize=syntax.editor(editor,dialect)
+    const colorize=syntax.editor(editor,text=>syntax.highlight(text,dialect.value))
+    const reviewColors=syntax.editor(prompt,text=>syntax.highlight(text,'json'))
     const refresh=()=>{
       colorize()
       review.hidden=true
@@ -671,6 +674,7 @@ function start(){
       if(!question.value.trim())return status.textContent='Enter an investigation question.'
       prompt.value=queryPrompt(dialect.value,question.value,schema.value)
       review.hidden=false
+      reviewColors()
       prompt.focus()
     }
     $('#cancelQuery').onclick=()=>{review.hidden=true}
@@ -728,7 +732,7 @@ function start(){
       <p id="shotStatus" role="status"></p><img id="shotPreview" hidden alt="Screenshot awaiting attachment"></form>`)+
       panel('Screenshots · '+c.screenshots.length,'<div class="lab-grid">'+c.screenshots.map((s,i)=>`
         <section class="lab-result"><h3>${esc(s.tool)} · ${esc(s.location)}</h3>
-        <p>${esc(s.file)} · Added ${esc(s.at)}</p><p>${esc(s.observation)}</p>
+        <p>${esc(s.file)} · Added ${esc(s.at)}</p><p class="note-text">${syntax.prose(s.observation)}</p>
         <code>SHA-256 · ${s.sha256}</code>${s.report?'<code>Report · '+s.report+'</code>':''}
         <p role="status">Verifying…</p><img hidden alt="${esc(s.tool)} evidence" data-shot="${i}">
         <div class="line" hidden><a download="evidence-${s.sha256.slice(0,12)}.${s.data.startsWith('data:image/png')?'png':'jpg'}">Download original</a>
@@ -736,6 +740,7 @@ function start(){
   }
   function bindGallery(c){
     const form=$('#shotForm'), file=$('#shotFile'), preview=$('#shotPreview'), status=$('#shotStatus')
+    syntax.editor(form.elements.observation)
     let pending, revision=0
     async function prepare(blob){
       pending=null
@@ -873,11 +878,11 @@ function start(){
         '<details><summary>Method, timing and limitations</summary><p>Periodic groups require at least five distinct timestamps, mean interval ≥ 1 s and standard deviation / mean ≤ 0.20. Groups separate process, PID, source, destination, port, event type and attribution. Routine polling also qualifies. TDC signals are listed separately. No production inference.</p>'+
         '<p>Zero-based event indices, up to 12 references per row. '+esc(a.omitted)+' signals omitted. '+esc(a.invalidTime)+' invalid connection timestamps. Simulated addresses, including 198.18.0.0/15, excluded from candidate groups.</p>'+show(a.signals)+'</details>'
     }else{
-      body='<p><b>'+esc(a.location)+'</b></p><p>'+esc(a.observation)+'</p><p>Limitations · '+esc(a.limitations)+'</p>'
       if(report.type==='tdc-verdict')body=syntax.block(a.observation,'json')+'<p>'+esc(a.limitations)+'</p>'
+      else body='<p><b>'+syntax.prose(a.location)+'</b></p><p class="note-text">'+syntax.prose(a.observation)+'</p><p>Limitations · '+esc(a.limitations)+'</p>'
       if(report.type==='ghidra')body+='<p>'+esc(a.format||'Format unknown')+' · '+esc(a.language||'Architecture unknown')+' · Functions '+esc(a.functions??'unknown')+'</p>'+
         '<p>Networking imports · '+esc(a.networkImports.join(', ')||'None recognized')+'</p><p>Static capability only. Imports do not prove network activity.</p>'+
-        '<figure class="report-visual ghidra-visual" aria-label="Ghidra static analysis overview"><figcaption>Static analysis overview</figcaption><div class="ghidra-metrics"><div><b>'+esc(a.imports.length)+'</b><span>Imports reviewed</span></div><div><b>'+esc(a.networkImports.length)+'</b><span>Networking imports</span></div><div><b>'+esc(a.functions??'—')+'</b><span>Functions</span></div></div><div class="import-cloud">'+a.networkImports.slice(0,12).map(x=>'<code>'+esc(x)+'</code>').join('')+'</div></figure>'+
+        '<figure class="report-visual ghidra-visual" aria-label="Ghidra static analysis overview"><figcaption>Static analysis overview</figcaption><div class="ghidra-metrics"><div><b>'+esc(a.imports.length)+'</b><span>Imports reviewed</span></div><div><b>'+esc(a.networkImports.length)+'</b><span>Networking imports</span></div><div><b>'+esc(a.functions??'—')+'</b><span>Functions</span></div></div><div class="import-cloud">'+a.networkImports.slice(0,12).map(x=>syntax.symbol(x)).join('')+'</div></figure>'+
         '<details><summary>External symbols ('+a.imports.length+')</summary>'+show(a.imports)+'</details>'
     }
     return '<section class="lab-result"><h3>'+esc(report.type.toUpperCase())+' · '+esc(report.source)+'</h3><p>Imported '+esc(report.at)+'</p><code>Report SHA-256 · '+esc(report.report_sha256)+'</code>'+body+
@@ -1129,6 +1134,7 @@ function start(){
       panel('Findings · '+c.notes.length,'<div class="line"><input type="search" id="noteFilter" placeholder="Search category, source or text" aria-label="Filter findings"><button id="noteExport">Export matches</button></div><div id="noteRows"></div>')
   }
   function bindFindings(c){
+    syntax.editor($('#finding textarea'))
     $('#noteFilter').oninput=()=>{
       const q=$('#noteFilter').value.trim().toLowerCase()
       const results=c.notes.filter(n=>[n.text,n.at,n.reference,n.category].some(s=>String(s||'').toLowerCase().includes(q)))
@@ -1239,6 +1245,7 @@ function start(){
         render()
         const form=$('#journal')
         for(const [key,value] of Object.entries(draft))form.elements[key].value=value
+        form.elements.observation.dispatchEvent(new Event('input'))
         form.elements.analyst.focus()
         notice('Review the journal draft, enter analyst and version, then record it.')
       }
@@ -1257,6 +1264,7 @@ function start(){
     $('#export').onclick=()=>download('case.json',JSON.stringify(c,null,2))
     $('#skill').onclick=()=>download('opendefend.txt',handoff(c))
     if(page===4){
+      syntax.editor($('#journal textarea'))
       bindInventory(c)
       bindEvidence(c)
       $('#journal').onsubmit=e=>{
