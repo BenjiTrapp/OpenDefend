@@ -160,6 +160,10 @@ def servers(path=None, tdc=None):
     exports = os.getenv('OPENDEFEND_EXPORTS')
     if not exports and (STATE / 'exports').is_dir():
         exports = str(STATE / 'exports')
+    entries.setdefault('reva', dict(bundled, env={'OPENDEFEND_EXPORTS': exports} if exports else {},
+                       actions={tool: {'sha256': '$sha256'} for tool in
+                                ('reva_findings', 'reva_evidence_index')} if exports else {},
+                       mode='Local exports' if exports else 'Set OPENDEFEND_EXPORTS'))
     for source in ('splunk', 'rea', 'ghidra', 'mde', 'crowdstrike', 'sentinel', 'elastic'):
         tool = 'static_summary' if source in ('rea', 'ghidra') else 'endpoint_export'
         url = os.getenv(source.upper() + '_MCP_URL')
@@ -331,7 +335,7 @@ def dispatch(registry, route, data):
         result = asyncio.run(asyncio.wait_for(call_mcp(spec, data.get('tool'),
                                                       data.get('sha256'), route == 'discover',
                                                       data.get('report_id')), timeout=60))
-        if data.get('tool') in ('tdc_network_report', 'ghidra_project_summary', 'ghidra_export') and result:
+        if data.get('tool') in ('tdc_network_report', 'ghidra_project_summary', 'ghidra_export', 'reva_findings', 'reva_evidence_index') and result:
             if len(result) > 6000000:
                 raise Invalid('Report too large. Use a local JSON export.')
             return {'text': result}

@@ -76,6 +76,14 @@ class IntegrationTests(unittest.TestCase):
             registry = bridge.servers()
             tools = bridge.dispatch(registry, 'discover', {'server': 'tdc'})
             self.assertIn('tdc_status', tools['text'])
+            report = dict(schemaVersion='1.0', sessionId='test', findings=[
+                dict(id='one', text='example', status='verified', reproduction='omit')])
+            (folder/'reva.json').write_text(json.dumps(report))
+            for tool in ('reva_evidence_index', 'reva_findings'):
+                output = bridge.dispatch(registry, 'mcp', dict(server='reva', tool=tool, sha256=sha))
+                self.assertNotIn('omit', output['text'])
+                self.assertEqual('example' in output['text'], tool == 'reva_findings')
+                self.assertEqual(json.loads(output['text'])['association'], 'manual')
             for name in ('rea', 'ghidra', 'splunk'):
                 if name != 'splunk':
                     (folder/(name+'.json')).write_text(json.dumps(dict(sha256=sha, location='test',

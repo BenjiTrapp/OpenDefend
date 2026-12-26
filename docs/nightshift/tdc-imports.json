@@ -1,0 +1,17 @@
+{
+  "name": "nightshift.exe",
+  "kind": "exe",
+  "machine": "x64",
+  "imports": {
+    "kernel32.dll": [
+      "ExitProcess",
+      "GetStdHandle",
+      "ReadFile",
+      "WriteFile"
+    ]
+  },
+  "exports": [],
+  "forwarders": {},
+  "ordinal_names": {},
+  "partial": false
+}

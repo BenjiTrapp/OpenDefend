@@ -41,3 +41,15 @@ class CommandTests(unittest.TestCase):
                 command.write_text('custom')
                 self.assertEqual(install_global_skills()[-1][0], 'conflict')
                 self.assertEqual(command.read_text(), 'custom')
+
+
+class SpecialistTests(unittest.TestCase):
+    def test_explicit_specialists_load_only_base_and_selection(self):
+        for name in SKILLS[1:]:
+            command = '/opendefend $' + name + ' Review\nnotes'
+            isolated = expand_command(command, isolated=True)
+            self.assertIn('name: opendefend\n', isolated)
+            self.assertIn('name: ' + name + '\n', isolated)
+            self.assertEqual(isolated.count('\nname: opendefend'), 2)
+            self.assertIn('Load the ' + name + ' skill', expand_command(command))
+            self.assertTrue(isolated.endswith('Review\nnotes'))

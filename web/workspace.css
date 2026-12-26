@@ -84,14 +84,9 @@ article a{color:var(--cyan)}
 details{margin:10px 0}
 summary{cursor:pointer;color:var(--cyan);font-weight:600;padding:6px 0}
 #results{max-height:420px;overflow:auto;margin-bottom:12px}
-#messages{max-height:46vh;overflow:auto}
-#messages p{white-space:pre-wrap;padding:12px 16px;border-radius:12px;width:fit-content;max-width:95%}
-#messages .question{margin-left:auto;background:#412f7b;color:white}
-#messages .reply{background:var(--chip);color:var(--fg)}
 [data-host]{cursor:pointer}
 [data-host]:hover rect,[data-host]:focus rect{stroke:var(--pink);stroke-width:3}
 #capture{width:100%;height:auto;border-radius:10px}
-#messages p{white-space:pre-wrap;overflow-wrap:anywhere}
 #review textarea{min-height:180px;font:14px/1.5 monospace}
 #readings summary{cursor:pointer;padding:12px 0}
 #actions button:disabled{opacity:.6;cursor:not-allowed}
@@ -106,7 +101,6 @@ dialog{background:var(--raised)}
 code{overflow-wrap:anywhere;color:var(--fg-2)}
 
 #capture{border:1px solid var(--line-2)}
-#messages .reply{border:1px solid var(--line-3)}
 @media(max-width:850px){aside{border-right:0;border-bottom:1px solid var(--line-2)}}
 
 @media(min-width:851px){aside{position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#483977 transparent}}
@@ -239,3 +233,90 @@ nav button:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid 
 #mapView meter{width:80px;vertical-align:middle}
 #mapView .lab-stats b{font-size:21px}
 .header-actions{flex-wrap:wrap}
+
+.analyst-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px}
+.analyst-list{max-height:360px;overflow:auto}
+.analyst-list section{border-bottom:1px solid var(--line-2);padding:10px 0}
+#analyst input[type=checkbox]{width:auto;display:inline;accent-color:var(--cyan)}
+#analyst label{display:block}
+#analyst :is(select,input,textarea,pre){max-width:100%}
+#analyst :is(select,textarea,input[type=search]){width:100%}
+@media(max-width:980px){.analyst-columns{display:block}}
+
+.decoy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}
+#decoyTask :is(select,input:not([type=checkbox])){width:100%;max-width:100%}
+#decoyTask input[type=checkbox]{width:auto;accent-color:var(--cyan)}
+#decoyTask label{display:block;margin:8px 0}
+#decoyTask details{border-block:1px solid var(--line-2);padding:14px 0;margin:16px 0}
+#decoyTask [role=status]{color:var(--cyan)}
+
+/* Case chat */
+main:has(#conversation) .bar{margin:16px 0}
+#conversation{padding:0;overflow:hidden;border-radius:18px;background:#12102a;box-shadow:0 12px 50px #07051866}
+.chat-head,.chat-id,.layouts,.source-row,#ask,.shortcuts{display:flex;align-items:center;gap:8px}
+.chat-head{padding:12px 22px;justify-content:space-between;border-bottom:1px solid var(--line-2);background:#1b1737;flex-wrap:wrap}
+.chat-id{font-weight:650;flex-wrap:wrap}
+.chat-id i{background:var(--success);width:8px;height:8px;border-radius:100%;box-shadow:0 0 12px #61efc566}
+.chat-id span{font-size:14px;font-weight:400}
+.layouts{background:#0d0b22;border-radius:11px;padding:4px;gap:2px}
+.layouts button,.shortcuts button,.source-rail button{font:500 13px system-ui;min-height:38px;box-shadow:none;padding:7px 14px;color:var(--fg-2);background:transparent;border:1px solid transparent}
+.layouts button[aria-pressed=true]{color:white;background:#393063;border-color:#554784}
+#conversation button:hover{background-color:var(--hover);color:white}
+#conversation button.primary:hover{color:#11132c}
+.chat-body{display:grid;grid-template-columns:minmax(0,1fr)}
+.thread{width:100%;max-width:920px;margin:auto;min-width:0}
+#messages{height:clamp(315px,calc(100dvh - 550px),640px);overflow:auto;padding:20px 28px;scrollbar-color:#58507c transparent}
+.turn{display:grid;gap:16px;margin-bottom:20px;font-size:15px;line-height:1.6}
+.turn:last-child{margin:0}
+#messages .question,#messages .reply{white-space:pre-wrap;min-width:0}
+#messages .question{justify-self:end;background:linear-gradient(115deg,#41357d,#382962);border:1px solid #5e4d95;border-radius:16px 16px 4px 16px;padding:10px 18px;max-width:90%}
+.speaker,.source-rail h3{font:650 12px/1.5 system-ui;letter-spacing:1px;text-transform:uppercase;color:var(--cyan);margin-bottom:5px}
+.speaker:before{content:'';display:inline-block;width:8px;height:8px;border:2px solid currentColor;transform:rotate(45deg);margin-right:10px}
+.question .speaker{display:none}
+.reply button{display:block;margin-top:12px}
+.chat-empty{display:grid;height:100%;align-content:center;justify-items:center;text-align:center;gap:10px;color:var(--fg-2)}
+.chat-empty h2{color:white;font-size:23px;margin:0}
+.composer,#conversation #review{padding:12px 24px 16px}
+.shortcuts{flex-wrap:wrap;margin-bottom:12px;gap:6px}
+.shortcuts button{border-color:var(--line-2);border-radius:24px;padding:5px 13px;background:#1a1734}
+#ask{background:#0b0a1e;border:1px solid var(--line-3);border-radius:14px;padding:7px}
+#ask:focus-within{border-color:var(--cyan)}
+#ask input{flex:1;min-width:0;border:0;background:transparent;font-size:16px;box-shadow:none}
+#ask button span{font-size:18px;color:inherit;margin-left:6px}
+.chat-meta{text-align:center;color:var(--fg-3);font-size:12px;margin-top:10px}
+.chat-tools{margin:14px 0}
+.chat-tools summary{padding:10px 0;color:var(--fg-2)}
+.source-rail{display:none;border-left:1px solid var(--line-2);padding:22px;background:#181532;min-width:0}
+[data-layout=Evidence] .chat-body{grid-template-columns:minmax(0,1fr) minmax(240px,27%)}
+[data-layout=Evidence] .source-rail{display:block}
+[data-layout=Evidence] .turn{border-left:2px solid var(--line-3);padding-left:16px}
+#conversation[data-layout=Evidence] .question{justify-self:start;background:none;padding:0;border:0;color:var(--violet);font-weight:650}
+.chat-counts{display:flex;justify-content:space-between;gap:6px;font-size:22px;font-weight:650}
+.chat-counts span{display:block;font:13px system-ui}
+.source-rail h3{margin:24px 0 9px;color:var(--violet)}
+.source-row,.source-rail button{justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line-2)}
+.source-rail button{display:flex;width:100%;font-size:14px;text-align:left;min-height:44px}
+.source-rail button span,.source-row span{color:var(--cyan)}
+#conversation[data-layout=Console]{background:#090f1d;border-color:#28465c;border-radius:8px}
+[data-layout=Console] .chat-head{background:#121f32}
+[data-layout=Console] .thread{max-width:none}
+[data-layout=Console] .turn{font:14px/1.8 ui-monospace,monospace;gap:7px;border-bottom:1px dashed #314358;padding-bottom:16px}
+#conversation[data-layout=Console] .question{background:none;border:none;padding:0;color:var(--success);justify-self:start}
+[data-layout=Console] .question:before{content:'❯  '}
+[data-layout=Console] .speaker{display:none}
+[data-layout=Console] #ask,[data-layout=Console] .shortcuts button{border-radius:5px;background:#101b2c}
+[data-layout=Console] #ask:before{content:'❯';padding-left:10px;color:var(--success)}
+@media(max-width:1100px){
+  [data-layout=Evidence] .chat-body{grid-template-columns:minmax(0,1fr)}
+  .source-rail{border-left:none;border-top:1px solid var(--line-2)}
+}
+@media(max-width:650px){
+  #messages{padding:16px;height:42dvh}
+  .chat-head,.composer,#conversation #review{padding:12px}
+  .layouts{width:100%}
+  .layouts button{flex:1;padding:6px}
+  .layouts button,.shortcuts button{min-height:44px}
+  .shortcuts{flex-wrap:nowrap;overflow-x:auto}
+  .shortcuts button{white-space:nowrap}
+  #ask button{padding:8px}
+}

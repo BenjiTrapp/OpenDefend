@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deception · Control design"
+  short_description: "Which alert pipeline and rollback checks are required"
+  default_prompt: "Use $opendefend-deception-design to review the supplied evidence. Which alert pipeline and rollback checks are required?"

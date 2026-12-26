@@ -52,6 +52,7 @@ const CODEX =
     const descriptions={
       tdc:['TDC','Malware lab','Service status and existing lab results'],
       splunk:['Splunk','SIEM','Correlate process events by sample hash'],
+      reva:['REVA','AI Analyst','Read local findings and evidence references for review'],
       rea:['REA','Static analysis','Review static findings and limitations'],
       ghidra:['Ghidra','Reverse engineering','Read a Ghidra project or verified static export'],'tdc-network':['TDC network','Behavior','Read existing run events for beacon analysis'],
       mde:['Defender','Endpoint','Microsoft Defender process events'],

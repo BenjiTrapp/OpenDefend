@@ -6,9 +6,9 @@ const kb=typeof module==='undefined'?knowledge:require('./knowledge')
 const pages = ['Cases','Investigations','Lab & tools','Findings','Evidence','Query designer','Detection Engineering','TTPs & Hardening','BloodHound','Deception']
 const paths = ['M3 5h7l2 3h9v12H3Z','M3 12h5l3-8 4 16 3-8h3','M9 3h6m-5 0v7L4 20h16l-6-10V3M8 14h8','M4 20V4h15l-3 5 3 5H4','M5 3h14v18H5ZM9 8h6M9 12h6M9 16h3','M17 17l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0','M8 5L2 12l6 7m8-14 6 7-6 7']
 pages.push('Evidence graph','Case chat','MCP tools','Settings')
-pages.push('Screenshots','Workflow canvas','Reversing')
+pages.push('Screenshots','Workflow canvas','Reversing','AI Analyst')
 paths.push('M3 5h18v14H3ZM3 17l6-6 4 4 3-3 5 5M15 9h2')
-const groups=[['Casework',[0,1,15,10,3,11]],['Lab & evidence',[2,16,14,4]],['Detection',[5,6]],['Knowledge',[7,8,9]],['Configure',[12,13]]]
+const groups=[['Casework',[0,1,17,15,10,3,11]],['Lab & evidence',[2,16,14,4]],['Detection',[5,6]],['Knowledge',[7,8,9]],['Configure',[12,13]]]
 const priorities = ['Unrated','High','Medium','Low']
 const states = ['Open','In review','Closed']
 const now = () => new Date().toISOString()
@@ -17,7 +17,7 @@ paths.push('M3 4h8v16H3ZM13 4h8v16h-8Z','M3 4h6v6H3ZM15 14h6v6h-6ZM9 7h9v7','M12
 paths.push('M5 5h4v4H5ZM15 3h4v4h-4ZM13 16h4v4h-4ZM9 7l6-2M7 9l8 7','M3 4h18v13H9l-6 4Z')
 paths.push('M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4','M8 3v5m8-5v5M5 8h14v4a7 7 0 0 1-14 0zM12 19v3')
 paths.push('M3 9h6v6H3ZM15 3h6v6h-6ZM15 15h6v6h-6ZM9 12h3V6h3M12 12v6h3')
-paths.push('M4 4h16v16H4ZM8 9l3 3-3 3m5 0h4M8 1v3m8-3v3M8 20v3m8-3v3')
+paths.push('M4 4h16v16H4ZM8 9l3 3-3 3m5 0h4M8 1v3m8-3v3M8 20v3m8-3v3','M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14M15 15l6 6M7 10h6M10 7v6')
 const flowEngine=typeof module==='undefined'?workflows:require('./workflows')
 async function sampleHash(file){
   const digest=await globalThis.crypto.subtle.digest('SHA-256',await file.arrayBuffer())
@@ -254,11 +254,12 @@ if(typeof module!=='undefined') module.exports={queryPrompt,imageData,sampleHash
 else start()
 function start(){
   let records=[], selected=0, page=0, locked=false
+  if(location.hash==='#deception')page=9
   if(location.hash==='#lab')page=2
   if(location.hash==='#settings') page=13
   if(location.hash==='#mcp') page=12
   const notice = text => $('#notice').textContent=text
-  const demo=['#demo','#demo-graph','#demo-chat','#demo-evidence'].includes(location.hash)
+  const demo=['#chat-focus','#chat-evidence','#chat-console','#demo','#demo-graph','#demo-chat','#demo-evidence'].includes(location.hash)
   if(demo){
     $('footer').textContent='Demo · temporary'
     notice('Synthetic demo. Changes stay in this tab.')
@@ -362,7 +363,8 @@ function start(){
     const intro=page===7?'Use ATT&CK for conventional incidents and ATLAS for AI systems. D3FEND mappings are local recommendations. Classify manually.':
       page===8?'Use approved aggregate exports only. The skills work offline.':
       'Plan the owner, approval and expiry before deployment. Verify alert delivery with a test account. Remove the test object and rule if they cause disruption.'
-    return integrations(c)+panel('Review scope',intro+'<div class="line"><input id="kbsearch" type="search" aria-label="Search knowledge" placeholder="Search technique, ID or control"></div>')+'<section id="entries">'+items.map(({id})=>{
+    const planner=page===9?deception.view(panel,c,imports['bloodhound-quality']):''
+    return planner+integrations(c)+panel('Review scope',intro+'<div class="line"><input id="kbsearch" type="search" aria-label="Search knowledge" placeholder="Search technique, ID or control"></div>')+'<section id="entries">'+items.map(({id})=>{
       const x=kb.entry(id)
       const content=x.skill?'<p>'+ (id==='BH-QA'?'Assess coverage, collection time and data gaps.':'Compare equivalent snapshots before and after the change.')+'</p>'+syntax.block('$'+x.skill+' Review the attached anonymized export.'):
         (x.source?link(x.source,id)+' · ':'')+link(x.defense,x.control)+
@@ -453,24 +455,69 @@ function start(){
       }
     }catch(err){status.textContent=err.message}
   }
+  const layouts=['Focus','Evidence','Console']
+  const preview=layouts.find(name=>location.hash==='#chat-'+name.toLowerCase())
+  const layoutKey='opendefend.chat.layout'
+  let layout=preview||'Console'
+  if(!demo)try{
+    const saved=localStorage.getItem(layoutKey)
+    if(layouts.includes(saved))layout=saved
+  }catch{ /* Storage may be disabled. Keep the tab default. */ }
   function chatView(c){
-    return panel('Case chat · '+esc(providerName(provider)+' '+model),
-      '<p>History stays in this tab. Choose a provider in Settings. Each model request is independent.</p>'+
-      '<div class="line">'+['Which hosts?','Process starts','TTPs','Lab','Journal','Next steps'].map(x=>'<button data-ask="'+x+'">'+x+'</button>').join('')+'</div>'+
-      '<div id="messages" role="log"></div><form class="line" id="ask"><input required maxlength="4000" aria-label="Ask about this case" placeholder="Ask a question"><button class="primary">'+(provider==='local'?'Ask':'Review request')+'</button></form>'+
-      (provider==='local'?'':`<form id="review" hidden><label>Review and redact before sending to ${esc(providerName(provider))}<textarea id="prompt" rows="9" required maxlength="48000"></textarea></label>
-        <p>Start with /opendefend to include the three built-in skill instructions. Only send approved, sanitized text. No raw evidence, identifiers or credentials. CLI clients may retain prompts. Usage may be billed.</p>
-        <button class="primary">Approve and send</button> <button type="button" id="discard">Cancel</button></form>`))+
-        (demo?'':mcpPanel())
+    const events=c.production?.events||[]
+    const sources=new Map()
+    for(const ev of events){
+      const name=ev.source||'CSV'
+      sources.set(name,(sources.get(name)||0)+1)
+    }
+    const label=providerName(provider)+' '+model
+    return `<article id="conversation" data-layout="${layout}">
+      <div class="chat-head"><div class="chat-id"><i></i>${esc(c.case_id)} <span> / ${esc(label)}</span></div>
+        <div role="group" aria-label="Chat layout" class="layouts">${layouts.map(x=>`<button data-layout-choice="${x}" aria-pressed="${layout===x}">${x}</button>`).join('')}</div>
+      </div>
+      <div class="chat-body"><div class="thread">
+        <div id="messages" role="log" aria-label="Conversation" tabindex="0"></div>
+        <div class="composer">
+          <div class="shortcuts">${['Which hosts?','Process starts','TTPs','Lab','Journal','Next steps'].map(x=>'<button data-ask="'+x+'">'+x+'</button>').join('')}</div>
+          <form id="ask"><input required maxlength="4000" aria-label="Ask about this case" placeholder="Ask about ${esc(c.case_id)}…"><button class="primary">${provider==='local'?'Ask':'Review'} <span aria-hidden="true">↑</span></button></form>
+          <div class="chat-meta">History stays in this tab · Each question is independent</div>
+        </div>
+        ${provider==='local'?'':`<form id="review" hidden><label>Review and redact before sending to ${esc(providerName(provider))}<textarea id="prompt" rows="9" required maxlength="48000"></textarea></label>
+        <p>Start with /opendefend for skill routing. Only send approved, sanitized text. No raw evidence, identifiers or credentials. CLI clients may retain prompts. Usage may be billed.</p>
+        <button class="primary">Approve and send</button> <button type="button" id="discard">Cancel</button></form>`}
+      </div>
+      <section class="source-rail"><h2>Case context</h2>
+        <div class="chat-counts"><div>${events.length}<span>Events</span></div><div>${new Set(events.map(e=>e.host)).size}<span>Hosts</span></div><div>${c.notes.length}<span>Findings</span></div></div>
+        <h3>Event sources</h3>${[...sources].map(([name,n])=>`<div class="source-row">${esc(name)}<span>${n}</span></div>`).join('')||'No events loaded'}
+        <h3>Explore case</h3>${[[1,'Investigations'],[10,'Evidence graph'],[3,'Findings'],[17,'AI Analyst']].map(([id,name])=>`<button data-explore="${id}">${name} <span>→</span></button>`).join('')}
+      </section></div></article>`+(demo?'':'<details class="chat-tools"><summary>MCP · Local tools</summary>'+mcpPanel()+'</details>')
   }
   function bindChat(c){
     const history=chats.get(c.case_id)||[]
     chats.set(c.case_id,history)
     const log=$('#messages')
+    document.querySelectorAll('[data-layout-choice]').forEach(button=>button.onclick=()=>{
+      layout=button.dataset.layoutChoice
+      if(!demo)try{localStorage.setItem(layoutKey,layout)}
+      catch{notice('Chat layout applies to this tab only.')}
+      $('#conversation').dataset.layout=layout
+      document.querySelectorAll('[data-layout-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+      log.scrollTop=log.scrollHeight
+    })
+    document.querySelectorAll('[data-explore]').forEach(button=>button.onclick=()=>{
+      page=Number(button.dataset.explore)
+      render()
+    })
     function paint(){
-      log.innerHTML=history.map(item=>'<p class="question">'+syntax.prose(item.question)+'</p><p class="reply">'+syntax.prose(item.reply)+'</p>'+(item.analysis?'<button data-hypothesis="'+history.indexOf(item)+'">Save as hypothesis</button>':'')).join('')
+      log.innerHTML=history.map((item,i)=>`<div class="turn">
+        <div class="question"><div class="speaker">You</div>${syntax.prose(item.question)}</div>
+        <div class="reply"><div class="speaker">OpenDefend</div>${syntax.prose(item.reply)}
+        ${item.analysis?'<button data-hypothesis="'+i+'" '+(item.saved?'disabled':'')+'>'+(item.saved?'Saved to findings':'Save as hypothesis')+'</button>':''}</div></div>`).join('')||
+        '<div class="chat-empty"><img src="opendefend-royal.png" width="72" height="72" alt=""><h2>What would you like to check?</h2>Choose a shortcut below or ask about the active case.</div>'
       log.querySelectorAll?.('[data-hypothesis]').forEach(button=>button.onclick=()=>{
         const item=history[Number(button.dataset.hypothesis)]
+        item.saved=true
+        button.textContent='Saved to findings'
         c.notes.unshift({at:now(),text:'AI hypothesis · '+item.reply})
         save(records)
         button.disabled=true
@@ -484,6 +531,7 @@ function start(){
           priority:c.priority,status:c.status,productionEvents:c.production?.events.length??null,
           findings:c.notes.length,journalEntries:c.journal.length,tdcReport:!!c.artifacts.tdc,reaReport:!!c.artifacts.rea})
         $('#review').hidden=false
+        $('#prompt').focus()
         return
       }
       history.push({question:q.trim(),reply:answer(c,q)})
@@ -1117,11 +1165,12 @@ function start(){
       <select id="priority" aria-label="Priority">${opts(priorities,c.priority)}</select>
       <select id="status" aria-label="Status">${opts(states,c.status)}</select>
       <button id="export">Export case</button><button id="skill">Skill handoff</button></div><code>SHA-256 · ${c.sha256||'Not provided'}</code>`)
+    if(page===17)return top+'<div id="analyst"></div>'
     if(page===16)return top+'<div id="reversing"></div>'
     if(page===15)return top+'<div id="workflow"></div>'
     if(page===14)return top+gallery(c)
     if(page===10) return top+graphView(c)
-    if(page===11) return top+chatView(c)
+    if(page===11) return chatView(c)+'<details class="chat-tools"><summary>Case settings and export</summary>'+top+'</details>'
     if(page>=7) return top+library(c)
     if(page===1) return top+productionView(c)
     if(page===2) return top+labView(c)
@@ -1162,6 +1211,7 @@ function start(){
       $('#filter').oninput=$('#state').onchange=filter
       return
     }
+    if(page===9)deception.mount(c,imports['bloodhound-quality'],{save:()=>save(records),download,validateFeed,now})
     if(page>=7&&page<=9) bindFeed(c)
     if(page>=7&&page<=9) $('#kbsearch').oninput=e=>{
       const query=e.target.value.toLowerCase().trim()
@@ -1173,6 +1223,15 @@ function start(){
     if(page===1)bindProduction(c)
     if(page===3)bindFindings(c)
     if(c.sha256&&(page===1||page===5))bindCsv(c)
+    if(page===17)analyst.mount($('#analyst'),c,{panel,now,save:()=>save(records),
+      label:providerName(provider)+' '+model,
+      send:provider==='local'||demo?null:prompt=>integration('chat',{provider,model,prompt,...(tabKey?{tabKey}:{})}),
+      async read(){
+        if(demo||!c.sha256)throw Error('Open a case with a sample hash.')
+        if(selectedTools&&!selectedTools.has('reva'))throw Error('Enable REVA in MCP tools.')
+        if(!confirm('Send the case SHA-256 to the configured REVA MCP adapter?'))return
+        return integration('mcp',{server:'reva',tool:'reva_findings',sha256:c.sha256})
+      }})
     if(page===16)reversing.mount($('#reversing'),c,{panel,table,download,
       openLab(){page=2;render()},
       journal(draft){
@@ -1389,7 +1448,11 @@ function start(){
   render()
   if(demo) {
     $('#demo').click()
-    page=location.hash==='#demo-evidence'?4:location.hash==='#demo-graph'?10:location.hash==='#demo-chat'?11:7
+    if(preview){
+      const c=records[0]
+      chats.set(c.case_id,['Which hosts?','Next steps'].map(question=>({question,reply:answer(c,question)})))
+    }
+    page=preview?11:location.hash==='#demo-evidence'?4:location.hash==='#demo-graph'?10:location.hash==='#demo-chat'?11:7
     render()
   }
 }

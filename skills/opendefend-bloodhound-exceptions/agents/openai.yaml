@@ -1,0 +1,4 @@
+interface:
+  display_name: "BloodHound · IAM exceptions"
+  short_description: "Which exception groups need owner review"
+  default_prompt: "Use $opendefend-bloodhound-exceptions to review the supplied evidence. Which exception groups need owner review?"

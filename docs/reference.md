@@ -296,11 +296,25 @@ bin/opendefend integration decoy TEST_FOLDER --owner CSIRT --plan OD-DF-01 -o de
 
 ## Skills and tests
 
-Review the [CSIRT skill](../skills/opendefend/SKILL.md), [BloodHound coverage skill](../skills/opendefend-bloodhound-quality/SKILL.md) and [change review skill](../skills/opendefend-bloodhound-review/SKILL.md). On Linux, link them into an available skills directory and start a new session.
+Review the [CSIRT skill](../skills/opendefend/SKILL.md), [BloodHound coverage skill](../skills/opendefend-bloodhound-quality/SKILL.md) and [change review skill](../skills/opendefend-bloodhound-review/SKILL.md). The AI Analyst selector includes both BloodHound reviews and the eight specialists below. Choosing a specialist stores its name with a queued task. Explicit requests in isolated model chat include the base instructions and selected specialist. Automatic routing includes the full set.
+
+| Analyst | Review question |
+| --- | --- |
+| [BloodHound · Inventory drift](../skills/opendefend-bloodhound-drift/SKILL.md) | Which changes reflect collection drift? |
+| [BloodHound · IAM exceptions](../skills/opendefend-bloodhound-exceptions/SKILL.md) | Which exception groups need owner review? |
+| [Deception · Control design](../skills/opendefend-deception-design/SKILL.md) | Which alert pipeline and rollback checks are required? |
+| [Deception · Alert triage](../skills/opendefend-deception-alerts/SKILL.md) | Does the alert match an approved test or need escalation? |
+| [Malware · Static triage](../skills/opendefend-malware-static/SKILL.md) | Which static observations are independently supported? |
+| [Malware · Behavior timeline](../skills/opendefend-malware-behavior/SKILL.md) | Which runtime events belong to the same observed run? |
+| [Reversing · Function evidence](../skills/opendefend-reversing-functions/SKILL.md) | Which call references support the proposed function role? |
+| [Reversing · Cross-tool review](../skills/opendefend-reversing-review/SKILL.md) | Where do the tools disagree and which claims can be retained? |
+
+On Linux, link them into an available skills directory and start a new session.
 
 ```bash
 mkdir -p "$HOME/.agents/skills"
-for skill in opendefend opendefend-bloodhound-quality opendefend-bloodhound-review; do
+for folder in skills/opendefend*; do
+  skill="${folder##*/}"
   ln -sT "$PWD/skills/$skill" "$HOME/.agents/skills/$skill"
 done
 python3 -B -m unittest discover -s tests
@@ -308,3 +322,25 @@ node tests/workspace.test.js
 ```
 
 The architecture draws on [OpenHack](https://github.com/openhackai/openhack), [ARTEX-Ultra](https://github.com/markmini1234/ARTEX-Ultra) and the [public cybersecurity skill collection](https://github.com/mukul975/Anthropic-Cybersecurity-Skills). OpenDefend uses separate artifact and incident harnesses with shared case handling and a local web workspace.
+
+## Deception task planner
+
+Open **Knowledge → Deception**. Choose a Thinkst Canary sensor, a [Canarytoken](https://docs.canarytokens.org/guide/) (DNS, web or document), a file or directory audit control, a Honey SPN user, a decoy sign-in or a monitored group. Use an inventory alias such as `LAB_01`, an owner and a review date. Keep live token URLs, secrets and personal identifiers outside the plan.
+
+**Add to investigation** saves a pending task for the active case. **Export plan** also works without a case. No token is issued, account provisioned, audit policy modified or query executed. The passive file staging command remains separate.
+
+For Windows controls, choose Sentinel or Splunk and review the highlighted query. Open **Query designer** to retrieve saved drafts. Replace `REPLACE_VALUE` and the Splunk index, verify local field extraction, audit policy and log delivery, and test in an approved scope.
+
+| Review | Windows Security signal | Filter |
+| --- | --- | --- |
+| File SACL | [4663](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4663) | Object name |
+| Directory SACL | [4662](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4662) | Object name or identifier as logged |
+| Honey SPN | [4769](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769) | SID of the dedicated service account |
+| Failed decoy sign-in | [4625](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625) | Target user name |
+| Global security group membership addition | [4728](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-security-group-management) | Target group SID |
+
+### Optional BloodHound context
+
+Load a pseudonymized OpenDefend `bloodhound-quality` report under **Optional BloodHound context** (up to 2 MB), or reuse one loaded through **Import JSON**. Select **Attach report reference** to opt in. The task retains the environment alias, export time, reported source digest and selected coverage summary. The digest identifies the original API response and cannot be verified from the wrapper alone.
+
+Choose a single record and a recognized object count such as `users`, `groups` or `computers`. Check the collection window, unique population and filters against a separate inventory. Keep AD and Entra separate. Leave the denominator blank for incompatible scopes or unresolved duplicates. Missing counts, invalid totals and counts above inventory yield unknown coverage. Unrecognized schemas support reference-only attachment. Full graphs and account exports are outside this workflow. Object coverage cannot establish permission coverage or alert delivery.

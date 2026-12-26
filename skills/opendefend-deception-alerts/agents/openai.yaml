@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deception · Alert triage"
+  short_description: "Does the alert match an approved test or need escalation"
+  default_prompt: "Use $opendefend-deception-alerts to review the supplied evidence. Does the alert match an approved test or need escalation?"

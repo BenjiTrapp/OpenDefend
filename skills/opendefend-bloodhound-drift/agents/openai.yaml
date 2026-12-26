@@ -1,0 +1,4 @@
+interface:
+  display_name: "BloodHound · Inventory drift"
+  short_description: "Which changes reflect collection drift"
+  default_prompt: "Use $opendefend-bloodhound-drift to review the supplied evidence. Which changes reflect collection drift?"

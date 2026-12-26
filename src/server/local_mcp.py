@@ -10,7 +10,7 @@ from mcp.server.fastmcp import FastMCP
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from skills.opendefend.scripts.scope import digest
-from src.providers import ghidra
+from src.providers import ghidra, reva
 from src.providers.lab import REPORT, project_network, project_static, project_verdict, projection
 from src.providers.exports import rea_summary
 from src.harnesses.incidents import scope
@@ -46,6 +46,18 @@ def tdc(path, tool):
             if len(data) > 32*1024*1024:
                 raise ValueError('Report too large')
         return bytes(data)
+
+
+@app.tool()
+def reva_findings(sha256: str) -> str:
+    """Read untrusted REVA findings. Verify the session mapping separately."""
+    return reva.project(export_bytes(sha256, 'reva.json'))
+
+
+@app.tool()
+def reva_evidence_index(sha256: str) -> str:
+    """List REVA IDs, evidence references and labels without narrative text."""
+    return reva.project(export_bytes(sha256, 'reva.json'), index=True)
 
 
 @app.tool()

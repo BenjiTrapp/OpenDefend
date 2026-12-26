@@ -102,6 +102,9 @@ test('Synthetic graph and chat load',()=>{
       assert.match(elements['#network'].innerHTML,/crowdstrike/)
       assert.match(elements['#references'].innerHTML,/LAB-02/)
     }else{
+      assert.match(elements['#content'].innerHTML,/data-layout="Console"/)
+      for(const layout of ['Focus','Evidence','Console'])
+        assert.ok(elements['#content'].innerHTML.includes('data-layout-choice="'+layout+'"'))
       elements['#ask input']={value:'Process starts'}
       elements['#ask'].onsubmit({preventDefault(){},target:{reset(){}}})
       assert.match(elements['#messages'].innerHTML,/mde:3/)

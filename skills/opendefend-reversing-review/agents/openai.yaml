@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reversing · Cross-tool review"
+  short_description: "Where do the tools disagree and which claims can be retained"
+  default_prompt: "Use $opendefend-reversing-review to review the supplied evidence. Where do the tools disagree and which claims can be retained?"

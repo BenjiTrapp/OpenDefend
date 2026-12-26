@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reversing · Function evidence"
+  short_description: "Which call references support the proposed function role"
+  default_prompt: "Use $opendefend-reversing-functions to review the supplied evidence. Which call references support the proposed function role?"
