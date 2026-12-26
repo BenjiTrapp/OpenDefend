@@ -62,6 +62,21 @@ Images count against browser storage. Export a backup immediately if the workspa
 
 Select a case and open **Detection → Query designer**. Choose Splunk SPL, Defender or Sentinel Kusto KQL, Falcon LogScale CQL or Elastic Kibana KQL. Enter a question such as “Which hosts started PowerShell in the last 24 hours?” and optionally specify an index or known fields. **Model settings** configures the provider. **Review AI request** lets you redact the prompt before approval. The designer adds no automatic case context. Check the draft, edit it and save a copy to the case. Manual drafts work offline without a sample hash. Bundles preserve saved drafts in `queries/`. The designer never executes queries.
 
+## Syntax highlighting
+
+OpenDefend highlights queries, Sigma drafts and JSON locally. The query editor uses the selected platform. In **Reversing**, function names and addresses have distinct colors. In **Findings** and the analysis journal, use backticks for inline code or a fenced block with a language label. For example, paste this into a finding to highlight a small assembly excerpt as you type.
+
+````markdown
+Check the value at `0x140001170`.
+
+```asm
+mov eax, 1  ; example only
+ret
+```
+````
+
+Other labels include `c`, `python`, `powershell`, `bash`, `json`, `yaml`, `sigma`, `yara`, `sql`, `kql`, `spl` and `cql`. Use `text` for plain output. Colors are a reading aid and do not validate syntax. Copy and export use the underlying text. Offline HTML reports apply colors during export and require no scripts.
+
 ## Workflow canvas
 
 Open a case and select **Casework → Workflow canvas**. Try **Case overview** in the synthetic demo. Set a goal, run the workflow, select an output and choose **Export .ipynb**. The goal guides prompt steps. Other steps use the explicit connections and settings.

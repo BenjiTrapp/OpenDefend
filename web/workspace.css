@@ -87,7 +87,7 @@ summary{cursor:pointer;color:var(--cyan);font-weight:600;padding:6px 0}
 [data-host]{cursor:pointer}
 [data-host]:hover rect,[data-host]:focus rect{stroke:var(--pink);stroke-width:3}
 #capture{width:100%;height:auto;border-radius:10px}
-#review textarea{min-height:180px;font:14px/1.5 monospace}
+#review textarea{min-height:180px}
 #readings summary{cursor:pointer;padding:12px 0}
 #actions button:disabled{opacity:.6;cursor:not-allowed}
 
@@ -218,13 +218,14 @@ nav button:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid 
 .syntax .syn-comment{color:#aaa7c8}
 .fenced{display:block;white-space:pre-wrap;padding:14px;background:#0d0b22;border-radius:8px;margin:6px 0}
 .code-editor{display:block;position:relative;background:#100f23;border-radius:8px;margin-top:5px;min-width:0}
-.code-editor #editor,.code-layer{margin:0;white-space:pre;overflow-wrap:normal;word-break:normal;font:14px/1.6 ui-monospace,monospace;font-variant-ligatures:none;letter-spacing:normal;tab-size:2;padding:9px 14px}
+.code-editor textarea,.code-layer{margin:0;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;font:14px/1.6 ui-monospace,monospace;font-variant-ligatures:none;letter-spacing:normal;tab-size:2;padding:9px 14px}
+.code-editor.unwrapped :is(textarea,.code-layer){white-space:pre;overflow-wrap:normal}
 .code-layer{position:absolute;inset:1px auto auto 1px;pointer-events:none;user-select:none;overflow:hidden;color:var(--fg)}
-.code-editor #editor.highlighted{position:relative;background:transparent;color:transparent;caret-color:white;overflow:auto}
-.code-editor #editor::selection{background:#795acf80}
+.code-editor textarea.highlighted{position:relative;background:transparent;color:transparent;caret-color:white;overflow:auto}
+.code-editor textarea::selection{background:#795acf80}
 @media(forced-colors:active),print{
   .code-layer{display:none}
-  .code-editor #editor.highlighted{color:inherit}
+  .code-editor textarea.highlighted{color:inherit}
 }
 
 #reversing .scroll{max-height:460px;overflow:auto}

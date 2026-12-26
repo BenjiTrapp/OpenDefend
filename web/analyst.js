@@ -72,8 +72,10 @@ const analyst=(()=>{
     sections.forEach((el,i)=>{
       const s=list[i], details=el.querySelector('details')
       details.ontoggle=()=>{
-        if(details.open&&!details.querySelector('pre'))
+        if(details.open&&!details.querySelector('pre')){
+          syntax.editor(details.querySelector('textarea'),text=>syntax.highlight(text))
           details.insertAdjacentHTML('beforeend',typeof s.detail==='string'?syntax.block(s.detail):syntax.block(JSON.stringify(s.detail??{},null,2),'json'))
+        }
       }
     })
     get('[type=search]').oninput=e=>sections.forEach((el,i)=>{
@@ -81,6 +83,7 @@ const analyst=(()=>{
       el.hidden=![s.kind,s.name,s.ref].join(' ').toLowerCase().includes(e.target.value.toLowerCase())
     })
     const goal=get('#goalText'), feedback=get('#feedback'), form=get('form')
+    const reviewColors=syntax.editor(form.querySelector('textarea'))
     const specialist=get('#specialist')
     specialist.onchange=()=>{
       const entry=arsenal.find(([id])=>id===specialist.value)
@@ -114,6 +117,7 @@ const analyst=(()=>{
       form.hidden=false
       const draft=prompt(goal.value.trim(),items,specialist.value)
       form.querySelector('textarea').value=draft
+      reviewColors()
       if(draft.length>48000)feedback.textContent='Shorten the draft to 48,000 characters before sending.'
     }
     form.onsubmit=async e=>{

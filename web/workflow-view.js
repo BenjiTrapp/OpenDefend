@@ -196,6 +196,7 @@ function workflowView(root,c,{save,download,integration,provider,providerLabel,m
     }
     if(get('#stepText')){
       get('#stepText').value=n.text
+      if(n.type==='prompt')syntax.editor(get('#stepText'))
       get('#stepText').oninput=e=>{n.text=e.target.value;invalidate();persist()}
     }
     all('[data-link]').forEach(box=>box.onchange=()=>{
@@ -278,6 +279,7 @@ function workflowView(root,c,{save,download,integration,provider,providerLabel,m
     document.body.append(dialog)
     const field=dialog.querySelector('textarea')
     field.value=prompt
+    syntax.editor(field)
     await new Promise(resolve=>{dialog.onclose=resolve;dialog.showModal()})
     dialog.remove()
     if(dialog.returnValue!=='allow'||!root.isConnected)throw Error('Cancelled.')

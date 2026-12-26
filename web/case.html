@@ -11,6 +11,7 @@ h1{font-size:2rem;margin-bottom:0}h2,summary{font-size:1.15rem;font-weight:650;m
 summary{cursor:pointer}pre{white-space:pre-wrap;background:#f6f7fc;padding:14px;border:1px solid #d5dfe2;border-radius:6px}
 .syn-key{color:#075b85}.syn-string{color:#126346}.syn-keyword{color:#942164}
 .syn-number{color:#963d00}.syn-operator{color:#66429e}.syn-function{color:#233bad}
+.syn-comment{color:#55576e}.syn-field{color:#805600}
 table{width:100%;text-align:left;border-collapse:collapse}
 th,td{border-bottom:1px solid #dae1e2;padding:.6rem;vertical-align:top}
 section:first-of-type{border-left:5px solid #128572}div{overflow:auto}
@@ -24,7 +25,10 @@ pre{background:#f3f6fa;padding:14px;border-radius:6px;overflow-wrap:anywhere}
   section,details{background:#15122d;border-color:#363059}
   th,td{border-color:#363059}
   section:first-of-type,article{border-left-color:#ff77ce}
-  pre{background:#0b0a1c}
+  pre{background:#0b0a1c;border-color:#363059}
+  .syn-key{color:#70e7ff}.syn-string{color:#8cebc7}.syn-keyword{color:#ff8ad7}
+  .syn-number{color:#ffc679}.syn-operator{color:#c3a9ff}.syn-function{color:#91bfff}
+  .syn-comment{color:#aaa7c8}.syn-field{color:#ffe59c}
 }
 @media print{article{break-inside:avoid}body{padding:0}}
 </style>
@@ -42,7 +46,7 @@ $screenshots
 <details><summary>Query designer · not executed</summary>$queries</details>
 <section><h2>Reversing and forensic journal</h2>$journal</section>
 <details open><summary>Input inventory</summary><pre>$inventory</pre></details>
-<details open><summary>Analyst findings</summary><pre>$notes</pre></details>
+<details open><summary>Analyst findings</summary>$notes</details>
 <details open><summary>Assessments</summary><pre>$assessments</pre></details>
 <details><summary>Search and detection drafts · not executed</summary>$drafts</details>
 </html>

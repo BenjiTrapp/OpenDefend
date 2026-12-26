@@ -20,11 +20,11 @@ const reversing=(()=>{
       const target=get('#mapView')
       target.innerHTML=`
         <div class="lab-stats">${[['Format',map.format],['Machine',map.machine||'Unknown'],['Entropy · bits/byte',map.entropy],['Regions',map.regions.length]].map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
-        <p>${esc(map.at)} · ${map.size} bytes · Entry VA ${esc(map.entry||'None')} ${map.base?' · Preferred base '+esc(map.base):''}</p>
+        <p>${esc(map.at)} · ${map.size} bytes · Entry VA ${map.entry?syntax.address(map.entry):'None'} ${map.base?' · Preferred base '+syntax.address(map.base):''}</p>
         <p class="gap">${esc(map.warnings.join(' '))}</p>
         <p>Static metadata only. High entropy (≥ 7.5 bits/byte over at least 1 KiB) and writable executable regions are review cues. Compressed data and legitimate software can show these properties.</p>
         ${map.regions.length?table(['Region','File offset','Bytes','VA','Memory size','Flags','Entropy','Review','Journal'],map.regions.map((r,i)=>
-          '<tr><td>'+esc(r.name)+'</td><td>'+hex(r.offset)+'</td><td>'+r.size+'</td><td>'+r.address+'</td><td>'+r.memory+'</td><td>'+r.flags+
+          '<tr><td>'+esc(r.name)+'</td><td>'+syntax.address(hex(r.offset))+'</td><td>'+r.size+'</td><td>'+syntax.address(r.address)+'</td><td>'+r.memory+'</td><td>'+r.flags+
           '</td><td>'+(r.entropy===null?'—':'<meter min="0" max="8" value="'+r.entropy+'"></meter> '+r.entropy)+'</td><td>'+esc([...(r.entry?['Entry point']:[]),...r.notes].join(' · '))+
           '</td><td><button data-region="'+i+'">Review</button></td></tr>')):''}
         <div class="line"><button id="mapDownload">Export layout JSON</button></div>
@@ -85,7 +85,7 @@ const reversing=(()=>{
         'This report has no function index. Export again with the current Ghidra script.'
       const output=get('#functionTable')
       output.innerHTML=table(['Function','Entry','Body addresses','Incoming call sites','Journal'],hits.map((f,i)=>
-        '<tr><td>'+esc(f.name)+'</td><td>'+esc(f.entry)+'</td><td>'+esc(f.bytes??'—')+'</td><td>'+esc(f.callSites.join(', ')||'None listed')+
+        '<tr><td>'+syntax.symbol(f.name)+'</td><td>'+syntax.address(f.entry)+'</td><td>'+esc(f.bytes??'—')+'</td><td>'+(f.callSites.length?syntax.address(f.callSites.join(', ')):'None listed')+
         (f.partial?' · Partial':'')+'</td><td><button data-function="'+i+'">Review</button></td></tr>'))
       output.querySelectorAll('[data-function]').forEach(button=>button.onclick=()=>{
         const f=hits[button.dataset.function]
