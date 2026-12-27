@@ -1,0 +1,4 @@
+interface:
+  display_name: "LOLBAS · Windows telemetry"
+  short_description: "What did the Windows binary, script or library actually do"
+  default_prompt: "Use $opendefend-lolbas to review the supplied evidence. What did the Windows binary, script or library actually do?"

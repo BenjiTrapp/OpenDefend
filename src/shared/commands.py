@@ -8,6 +8,11 @@ SKILLS = ('opendefend', 'opendefend-bloodhound-quality', 'opendefend-bloodhound-
           'opendefend-deception-alerts',
           'opendefend-malware-static',
           'opendefend-malware-behavior',
+          'opendefend-malware-analysis',
+          'opendefend-living-off-the-land',
+          'opendefend-lolbas',
+          'opendefend-lolbin',
+          'opendefend-gtfobins',
           'opendefend-reversing-functions',
           'opendefend-reversing-review',
           )

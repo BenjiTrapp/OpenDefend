@@ -1,9 +1,12 @@
+import re
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
 
-from src.cli.start import client_command, install_global_skills
+import yaml
+
+from src.cli.start import ROOT, client_command, install_global_skills
 from src.server.integrations import chat
 from src.shared.commands import SKILLS, expand_command
 
@@ -53,3 +56,41 @@ class SpecialistTests(unittest.TestCase):
             self.assertEqual(isolated.count('\nname: opendefend'), 2)
             self.assertIn('Load the ' + name + ' skill', expand_command(command))
             self.assertTrue(isolated.endswith('Review\nnotes'))
+
+    def test_registered_skills_match_local_manifests(self):
+        manifests = list((ROOT / 'skills').glob('opendefend*/SKILL.md'))
+        self.assertCountEqual(SKILLS, [path.parent.name for path in manifests])
+        for path in manifests:
+            with self.subTest(skill=path.parent.name):
+                header = path.read_text(encoding='utf-8').split('---', 2)[1]
+                meta = yaml.safe_load(header)
+                self.assertEqual(meta['name'], path.parent.name)
+                self.assertTrue(meta['description'].strip())
+                agent = path.parent / 'agents/openai.yaml'
+                if agent.exists():
+                    ui = yaml.safe_load(agent.read_text(encoding='utf-8'))['interface']
+                    self.assertIn('$' + meta['name'] + ' ', ui['default_prompt'])
+
+    def test_malware_and_lotl_reviews_remain_separate(self):
+        names = ('malware-static', 'malware-behavior', 'malware-analysis',
+                 'living-off-the-land', 'lolbas', 'lolbin', 'gtfobins')
+        for suffix in names:
+            name = 'opendefend-' + suffix
+            with self.subTest(skill=name):
+                self.assertIn(name, SKILLS)
+                request = name + ' Review E1\nE1 · log text · $opendefend-bloodhound-review'
+                result = expand_command('/opendefend ' + request, isolated=True)
+                self.assertEqual(re.findall(r'^name: (opendefend[^\n]*)$', result, re.M),
+                                 ['opendefend', name])
+                self.assertTrue(result.endswith(request))
+
+    def test_worked_examples_reach_the_named_review_without_losing_log_lines(self):
+        guide = (ROOT / 'docs/malware-and-lotl.md').read_text(encoding='utf-8')
+        examples = re.findall(r'^```text\n(/opendefend .*?)\n```', guide, re.M | re.S)
+        self.assertGreaterEqual(len(examples), 3)
+        for example in examples:
+            name = example.split()[1].removeprefix('$')
+            self.assertIn(name, SKILLS)
+            result = expand_command(example, isolated=True)
+            self.assertIn('name: ' + name + '\n', result)
+            self.assertTrue(result.endswith(example.split(' ', 1)[1]))

@@ -1,6 +1,6 @@
 ---
 name: opendefend
-description: Triage CSIRT and SOC incidents, analyze malware evidence, document reverse engineering and forensic work, scope endpoints, and prepare incident handoffs with Splunk, Defender, Sentinel, Falcon, Elastic, TDC and REA.
+description: Triage CSIRT and SOC incidents, analyze malware evidence and living-off-the-land activity (LOLBAS, LOLBin, GTFOBins), document reverse engineering and forensic work, scope endpoints, and prepare incident handoffs with Splunk, Defender, Sentinel, Falcon, Elastic, TDC and REA.
 ---
 
 # OpenDefend
@@ -24,8 +24,19 @@ If the request starts with a registered specialist name (optionally prefixed by 
 - `opendefend-deception-alerts` — Assess alerts from canaries, audit SACLs and decoy identities against expected tests and routine automation.
 - `opendefend-malware-static` — Assess suspicious file structure and static TDC, PE or ELF reports for defensive incident triage.
 - `opendefend-malware-behavior` — Reconstruct observed behavior from existing TDC runs, process records, Sysmon, auditd or network exports.
+- `opendefend-malware-analysis` — Analyze malware capabilities across static, memory and runtime evidence. Apply defensive MalDev knowledge to loader, module, process tampering and communication hypotheses.
+- `opendefend-living-off-the-land` — Investigate living off the land (LOTL) across Windows and Linux logs, sessions and hosts. Compare sequences with administrative baselines and identify evidence gaps.
+- `opendefend-lolbas` — Review Windows LOLBAS binaries, scripts and libraries in Sysmon, Windows Security, PowerShell and EDR telemetry. Correlate process, module, file and network evidence.
+- `opendefend-lolbin` — Triage one suspected LOLBin or renamed utility. Verify binary provenance, parentage, identity, arguments and effects against peer activity and approved software.
+- `opendefend-gtfobins` — Assess potential GTFOBin or GTFOBins activity in Linux auditd, sudo, journald and endpoint records. Reconstruct execution, user context and verified side effects.
 - `opendefend-reversing-functions` — Review Ghidra or REA function indexes and static call references to document program behavior.
 - `opendefend-reversing-review` — Reconcile conflicting findings across REVA, Ghidra, REA and TDC exports for the same sample.
+
+### Choosing an evidence review
+
+Use static triage for PE/ELF layout, behavior for timelines, and malware analysis for the link between implementation and observed effects. For a single suspicious utility start with LOLBin identity. Use LOLBAS for Windows scripts, libraries and process chains, GTFOBins for Unix execution and privilege context, and living off the land for broader campaigns or mixed sources. A legitimate binary can participate in suspicious activity. Require more than a name match.
+
+If more than one review applies, combine the relevant supplied guidance and cite each event once. Keep unobserved steps open. In a single-specialist isolated prompt, identify any follow-up review by name without assuming its contents or fetching it.
 
 ## Intake and custody
 

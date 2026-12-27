@@ -224,7 +224,7 @@ The bundle is a working record. Preserve original media and an independent prote
 
 ## Start the workspace and connect models
 
-`bin/opendefend-start` serves the static workspace on loopback, prepares the three skills for OpenCode, Codex and Claude Code, and can launch a local AI client. The core HTTP server uses the standard library. Run init for model and MCP dependencies. If Pillow or PyYAML is missing, the launcher creates `.venv` and installs `requirements.txt` unless `--no-install` is set.
+`bin/opendefend-start` serves the static workspace on loopback, prepares the registered skills for OpenCode, Codex and Claude Code, and can launch a local AI client. The core HTTP server uses the standard library. Run init for model and MCP dependencies. If Pillow or PyYAML is missing, the launcher creates `.venv` and installs `requirements.txt` unless `--no-install` is set.
 
 ```bash
 bin/opendefend-start                         # auto-launch a detected AI CLI in an interactive terminal
@@ -237,7 +237,7 @@ bin/opendefend-start --client claude --prompt "Review the exported case."
 bin/opendefend-start --install-skills --setup-only   # link skills globally for all model CLIs
 ```
 
-- **OpenCode:** the project config `.opencode/opencode.json` selects the `opendefend` primary agent, and `.opencode/skills` links all three skills. In the TUI choose any configured model, including local providers, with `/models`. One-shot runs use `--run --model provider/model`. The project command in `.opencode/commands/opendefend.md` passes the full request to the main skill. OpenChamber uses the connected OpenCode project's commands. Global installation also links the command under `${XDG_CONFIG_HOME:-~/.config}/opencode/commands`. Existing files are preserved. Reload the client after installation.
+- **OpenCode:** the project config `.opencode/opencode.json` selects the `opendefend` primary agent, and `.opencode/skills` links all registered skills. In the TUI choose any configured model, including local providers, with `/models`. One-shot runs use `--run --model provider/model`. The project command in `.opencode/commands/opendefend.md` passes the full request to the main skill. OpenChamber uses the connected OpenCode project's commands. Global installation also links the command under `${XDG_CONFIG_HOME:-~/.config}/opencode/commands`. Existing files are preserved. Reload the client after installation.
 - **Codex and Claude Code:** project skills are linked under `.agents/skills` and `.claude/skills`, and `AGENTS.md` (with `CLAUDE.md` symlinked to it) provides the shared instructions. Use `--install-skills` to link the skills into `~/.config/opencode/skills`, `~/.agents/skills`, `~/.claude/skills` and `${CODEX_HOME:-~/.codex}/skills` so OpenDefend also works from other case directories.
 - **Other models or chat clients:** keep the server running with `--client none`, export a case from the workspace with **Skill handoff**, and paste it into the approved model session. No case data is sent automatically. The workspace has no authentication. Keep it on `127.0.0.1` and do not expose it to untrusted networks.
 - The launcher prints the workspace URL (`http://127.0.0.1:8765/` by default) and stops the server when the AI client exits or on Ctrl+C. Use `--port 0` for any free port, `--no-browser` on headless hosts and `--verbose` for request logs.
@@ -311,7 +311,7 @@ bin/opendefend integration decoy TEST_FOLDER --owner CSIRT --plan OD-DF-01 -o de
 
 ## Skills and tests
 
-Review the [CSIRT skill](../skills/opendefend/SKILL.md), [BloodHound coverage skill](../skills/opendefend-bloodhound-quality/SKILL.md) and [change review skill](../skills/opendefend-bloodhound-review/SKILL.md). The AI Analyst selector includes both BloodHound reviews and the eight specialists below. Choosing a specialist stores its name with a queued task. Explicit requests in isolated model chat include the base instructions and selected specialist. Automatic routing includes the full set.
+Review the [CSIRT skill](../skills/opendefend/SKILL.md), [BloodHound coverage skill](../skills/opendefend-bloodhound-quality/SKILL.md) and [change review skill](../skills/opendefend-bloodhound-review/SKILL.md). The AI Analyst selector includes both BloodHound reviews and the specialists below. Choosing a specialist stores its name with a queued task. Explicit requests in isolated model chat include the base instructions and selected specialist. Automatic routing includes the full set.
 
 | Analyst | Review question |
 | --- | --- |
@@ -321,8 +321,15 @@ Review the [CSIRT skill](../skills/opendefend/SKILL.md), [BloodHound coverage sk
 | [Deception · Alert triage](../skills/opendefend-deception-alerts/SKILL.md) | Does the alert match an approved test or need escalation? |
 | [Malware · Static triage](../skills/opendefend-malware-static/SKILL.md) | Which static observations are independently supported? |
 | [Malware · Behavior timeline](../skills/opendefend-malware-behavior/SKILL.md) | Which runtime events belong to the same observed run? |
+| [Malware · Capability analysis](../skills/opendefend-malware-analysis/SKILL.md) | Which implementation clues have a verified runtime effect? |
+| [Living off the land · Activity chains](../skills/opendefend-living-off-the-land/SKILL.md) | Which native tool activity departs from normal operations? |
+| [LOLBAS · Windows telemetry](../skills/opendefend-lolbas/SKILL.md) | What did the Windows binary, script or library actually do? |
+| [LOLBin · Process identity](../skills/opendefend-lolbin/SKILL.md) | Is this the expected binary in its expected context? |
+| [GTFOBins · Linux audit](../skills/opendefend-gtfobins/SKILL.md) | Which Unix tool actions and privilege changes succeeded? |
 | [Reversing · Function evidence](../skills/opendefend-reversing-functions/SKILL.md) | Which call references support the proposed function role? |
 | [Reversing · Cross-tool review](../skills/opendefend-reversing-review/SKILL.md) | Where do the tools disagree and which claims can be retained? |
+
+See [Malware analysis and living off the land](malware-and-lotl.md) for example inputs, expected decisions and source documentation.
 
 On Linux, link them into an available skills directory and start a new session.
 
@@ -333,7 +340,7 @@ for folder in skills/opendefend*; do
   ln -sT "$PWD/skills/$skill" "$HOME/.agents/skills/$skill"
 done
 python3 -B -m unittest discover -s tests
-node tests/workspace.test.js
+node --test tests/*.test.js
 ```
 
 The architecture draws on [OpenHack](https://github.com/openhackai/openhack), [ARTEX-Ultra](https://github.com/markmini1234/ARTEX-Ultra) and the [public cybersecurity skill collection](https://github.com/mukul975/Anthropic-Cybersecurity-Skills). OpenDefend uses separate artifact and incident harnesses with shared case handling and a local web workspace.
