@@ -9,6 +9,11 @@ const analyst=(()=>{
     ["opendefend-deception-alerts", "Deception · Alert triage", "Does the alert match an approved test or need escalation?"],
     ["opendefend-malware-static", "Malware · Static triage", "Which static observations are independently supported?"],
     ["opendefend-malware-behavior", "Malware · Behavior timeline", "Which runtime events belong to the same observed run?"],
+    ["opendefend-malware-analysis", "Malware · Capability analysis", "Which implementation clues have a verified runtime effect?"],
+    ["opendefend-living-off-the-land", "Living off the land · Activity chains", "Which native tool activity departs from normal operations?"],
+    ["opendefend-lolbas", "LOLBAS · Windows telemetry", "What did the Windows binary, script or library actually do?"],
+    ["opendefend-lolbin", "LOLBin · Process identity", "Is this the expected binary in its expected context?"],
+    ["opendefend-gtfobins", "GTFOBins · Linux audit", "Which Unix tool actions and privilege changes succeeded?"],
     ["opendefend-reversing-functions", "Reversing · Function evidence", "Which call references support the proposed function role?"],
     ["opendefend-reversing-review", "Reversing · Cross-tool review", "Where do the tools disagree and which claims can be retained?"],
   ]

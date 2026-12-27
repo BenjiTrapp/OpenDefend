@@ -1,0 +1,4 @@
+interface:
+  display_name: "LOLBin · Process identity"
+  short_description: "Is this the expected binary in its expected context"
+  default_prompt: "Use $opendefend-lolbin to review the supplied evidence. Is this the expected binary in its expected context?"

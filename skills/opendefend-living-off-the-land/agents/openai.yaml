@@ -1,0 +1,4 @@
+interface:
+  display_name: "Living off the land · Activity chains"
+  short_description: "Which native tool activity departs from normal operations"
+  default_prompt: "Use $opendefend-living-off-the-land to review the supplied evidence. Which native tool activity departs from normal operations?"

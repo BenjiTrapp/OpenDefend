@@ -113,11 +113,13 @@ In Codex, mention `$opendefend` directly or pass the slash command through the l
 bin/opendefend-start --client codex --run '/opendefend What should a handoff contain?'
 ```
 
-In **AI Analyst → Analyst arsenal**, choose automatic routing or one of ten specialists. [See the skill directory](docs/reference.md#skills-and-tests). To request a specific review in a client, use a command like the following.
+In **AI Analyst → Analyst arsenal**, choose automatic routing or one of fifteen specialists. [See the skill directory](docs/reference.md#skills-and-tests). To request a specific review in a client, use a command like the following.
 
 ```text
 /opendefend $opendefend-reversing-review Compare the supplied Ghidra and TDC evidence.
 ```
+
+For malware and living-off-the-land reviews, try the [worked Sysmon, Linux audit and malware examples](docs/malware-and-lotl.md). Choose **LOLBin** to verify one utility, **LOLBAS** for Windows activity, **GTFOBins** for Unix activity or **Living off the land** to compare hosts and sessions.
 
 In Case chat, choose a model provider and prefix your question with `/opendefend`. After approval the server includes the built-in skill instructions with the reviewed text. Offline chat supports its usual case questions with the same prefix. See [client setup](docs/reference.md#skills-and-tests) for global installation.
 

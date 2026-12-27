@@ -1,0 +1,4 @@
+interface:
+  display_name: "GTFOBins · Linux audit"
+  short_description: "Which Unix tool actions and privilege changes succeeded"
+  default_prompt: "Use $opendefend-gtfobins to review the supplied evidence. Which Unix tool actions and privilege changes succeeded?"
