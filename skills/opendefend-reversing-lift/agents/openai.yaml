@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reversing · Static lift"
+  short_description: "Review static PE branches and Karyo LLVM evidence"
+  default_prompt: "Use $opendefend-reversing-lift to review the supplied static evidence. Which decisions are supported and which paths remain open?"

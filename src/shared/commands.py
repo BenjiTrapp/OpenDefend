@@ -14,6 +14,7 @@ SKILLS = ('opendefend', 'opendefend-bloodhound-quality', 'opendefend-bloodhound-
           'opendefend-lolbin',
           'opendefend-gtfobins',
           'opendefend-reversing-functions',
+          'opendefend-reversing-lift',
           'opendefend-reversing-review',
           )
 

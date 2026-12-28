@@ -13,7 +13,7 @@ const syntax=(()=>{
     'fn mut impl use pub match func package defer range rule meta strings condition any all them nocase wide ascii '+
     'python python3 py opendefend opendefend-start codex claude opencode curl git npm')
   const instructions=words('mov movzx movsx movsxd lea push pop add sub inc dec imul mul div idiv and or xor not neg shl shr sar rol ror '+
-    'cmp test call ret jmp je jne jz jnz ja jae jb jbe jg jge jl jle nop leave int syscall byte word dword qword ptr')
+    'cmp test call ret endbr32 endbr64 jmp jo jno js jns jp jnp je jne jz jnz ja jae jb jbe jg jge jl jle nop leave int syscall byte word dword qword ptr')
   const register=/^(?:[re]?(?:[abcd]x|[sd]i|[bs]p|ip)|[abcd][hl]|r(?:[89]|1[0-5])[bwd]?|[xyz]mm\d+)$/i
   const strings=/"(?:\\[^\n]|[^"\\\n])*"|'(?:\\[^\n]|[^'\\\n])*'/
   const numbers=/\b(?:0x[\da-f]+|0b[01]+|\d+(?:\.\d+)?(?:e[+-]?\d+|ms|[smhdw])?)\b/i
@@ -34,6 +34,9 @@ const syntax=(()=>{
     for(const name of names.split(' '))profiles.set(name,pattern)
   }
   const asm=tokens([/;[^\n]*/,slash],/\b[\da-f]{6,16}\b/)
+  const llvm=tokens([/;[^\n]*/],/[%@][a-z_0-9.]+/)
+  registerProfile('llvm ll',llvm)
+  const llvmWords=words('define declare br ret phi load store getelementptr icmp select call zext sext trunc inttoptr ptrtoint alloca unreachable label ptr')
   const cql=tokens([slash],/#[\w.]+/)
   const compiled=tokens([slash,multiline],/#[a-z_]\w*/)
   const shell=tokens([hash],flag,/\b[a-z]+-[a-z][\w-]*/)
@@ -60,6 +63,8 @@ const syntax=(()=>{
       else if(m.groups?.comment)role='comment'
       else if(t[0]==='#')role=pattern===cql?'field':'kw'
       else if(/^\d/.test(t)||pattern===asm&&/^[\da-f]{6,16}$/i.test(t))role='num'
+      else if(pattern===llvm&&/^[%@]/.test(t))role='field'
+      else if(pattern===llvm&&(llvmWords.has(word)||instructions.has(word)||/^i\d+$/.test(t)))role='kw'
       else if(pattern===asm&&register.test(t))role='field'
       else if(pattern===asm&&instructions.has(word))role='kw'
       else if(/^[-$@]/.test(t)&&t.length>1&&/\w/.test(t))role='field'

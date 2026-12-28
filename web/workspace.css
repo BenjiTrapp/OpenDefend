@@ -231,6 +231,11 @@ nav button:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid 
 #reversing .scroll{max-height:460px;overflow:auto}
 #reversing th{position:sticky;top:0;background:var(--raised);z-index:1}
 #reversing td{font:13px/1.6 ui-monospace,monospace}
+#liftView:not(:empty){border-top:1px solid var(--line-2);margin-top:20px;padding-top:12px}
+#liftForm{align-items:end}
+#liftForm label{display:grid;gap:6px}
+#liftResult .lift-change{background:var(--raised);border-left:2px solid var(--cyan)}
+#liftResult .lab-stats small{text-transform:capitalize}
 #mapView meter{width:80px;vertical-align:middle}
 #mapView .lab-stats b{font-size:21px}
 .header-actions{flex-wrap:wrap}
