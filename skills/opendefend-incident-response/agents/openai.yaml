@@ -1,0 +1,4 @@
+interface:
+  display_name: "IR · Response handoff"
+  short_description: "What needs escalation, preservation or owner approval"
+  default_prompt: "Use $opendefend-incident-response to review the supplied evidence. What needs escalation, preservation or owner approval?"

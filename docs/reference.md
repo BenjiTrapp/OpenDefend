@@ -328,6 +328,14 @@ Review the [CSIRT skill](../skills/opendefend/SKILL.md), [BloodHound coverage sk
 | [GTFOBins · Linux audit](../skills/opendefend-gtfobins/SKILL.md) | Which Unix tool actions and privilege changes succeeded? |
 | [Reversing · Function evidence](../skills/opendefend-reversing-functions/SKILL.md) | Which call references support the proposed function role? |
 | [Reversing · Cross-tool review](../skills/opendefend-reversing-review/SKILL.md) | Where do the tools disagree and which claims can be retained? |
+| [ATT&CK · Behavior mapping](../skills/opendefend-attack-mapping/SKILL.md) | Which observed behaviors support an ATT&CK mapping? |
+| [Detection · Telemetry review](../skills/opendefend-detection-review/SKILL.md) | Where did the evidence stop reaching the alert pipeline? |
+| [Supply chain · Artifact provenance](../skills/opendefend-supply-chain/SKILL.md) | Which releases contain the disputed dependency? |
+| [IR · Response handoff](../skills/opendefend-incident-response/SKILL.md) | What needs escalation, preservation or owner approval? |
+| [Findings · Evidence validation](../skills/opendefend-finding-validation/SKILL.md) | Which findings survive independent evidence review? |
+| [Purple team · Control review](../skills/opendefend-purple-report/SKILL.md) | Which exercise outcomes are supported by evidence? |
+
+See [Defensive reviews](defensive-reviews.md) for worked cases, source revisions and license notices.
 
 See [Malware analysis and living off the land](malware-and-lotl.md) for example inputs, expected decisions and source documentation.
 

@@ -31,10 +31,18 @@ If the request starts with a registered specialist name (optionally prefixed by 
 - `opendefend-gtfobins` — Assess potential GTFOBin or GTFOBins activity in Linux auditd, sudo, journald and endpoint records. Reconstruct execution, user context and verified side effects.
 - `opendefend-reversing-functions` — Review Ghidra or REA function indexes and static call references to document program behavior.
 - `opendefend-reversing-review` — Reconcile conflicting findings across REVA, Ghidra, REA and TDC exports for the same sample.
+- `opendefend-attack-mapping` — Map supplied behavior records to MITRE ATT&CK techniques. Distinguish observations, inferred intent, coverage and unresolved mappings.
+- `opendefend-detection-review` — Review a detection against existing endpoint, identity and SIEM exports. Check collection, normalization, rule evaluation, false positives and alert delivery.
+- `opendefend-supply-chain` — Trace dependency, CI build, signing and deployment evidence across lockfiles, SBOMs and release records. Separate provenance gaps from confirmed exposure.
+- `opendefend-incident-response` — Prepare an incident response playbook from case evidence. Prioritize volatile records, scope, containment decisions, recovery checks and reopening criteria.
+- `opendefend-finding-validation` — Audit findings for unsupported claims, duplicates, negative checks, false positives and retest evidence. Calculate quality metrics only against adequate reference data.
+- `opendefend-purple-report` — Prepare a purple-team report from approved exercise records and defender telemetry. Separate prevention, visibility, detection, response and retest results.
 
 ### Choosing an evidence review
 
 Use static triage for PE/ELF layout, behavior for timelines, and malware analysis for the link between implementation and observed effects. For a single suspicious utility start with LOLBin identity. Use LOLBAS for Windows scripts, libraries and process chains, GTFOBins for Unix execution and privilege context, and living off the land for broader campaigns or mixed sources. A legitimate binary can participate in suspicious activity. Require more than a name match.
+
+For disputed reports, validate findings before counting. Use ATT&CK mapping for observed behaviors, detection review for the sensor-to-alert path and supply chain for artifact identity. Choose incident response for a live handoff or purple reporting for approved exercise outcomes. Keep evidence of unexpected production activity separate from the exercise score.
 
 If more than one review applies, combine the relevant supplied guidance and cite each event once. Keep unobserved steps open. In a single-specialist isolated prompt, identify any follow-up review by name without assuming its contents or fetching it.
 

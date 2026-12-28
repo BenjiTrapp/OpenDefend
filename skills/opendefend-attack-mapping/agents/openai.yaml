@@ -1,0 +1,4 @@
+interface:
+  display_name: "ATT&CK · Behavior mapping"
+  short_description: "Which observed behaviors support an ATT&CK mapping"
+  default_prompt: "Use $opendefend-attack-mapping to review the supplied evidence. Which observed behaviors support an ATT&CK mapping?"

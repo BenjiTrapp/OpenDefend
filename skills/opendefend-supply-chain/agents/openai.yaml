@@ -1,0 +1,4 @@
+interface:
+  display_name: "Supply chain · Artifact provenance"
+  short_description: "Which releases contain the disputed dependency"
+  default_prompt: "Use $opendefend-supply-chain to review the supplied evidence. Which releases contain the disputed dependency?"

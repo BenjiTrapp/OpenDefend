@@ -16,6 +16,12 @@ const analyst=(()=>{
     ["opendefend-gtfobins", "GTFOBins · Linux audit", "Which Unix tool actions and privilege changes succeeded?"],
     ["opendefend-reversing-functions", "Reversing · Function evidence", "Which call references support the proposed function role?"],
     ["opendefend-reversing-review", "Reversing · Cross-tool review", "Where do the tools disagree and which claims can be retained?"],
+    ["opendefend-attack-mapping", "ATT&CK · Behavior mapping", "Which observed behaviors support an ATT&CK mapping?"],
+    ["opendefend-detection-review", "Detection · Telemetry review", "Where did the evidence stop reaching the alert pipeline?"],
+    ["opendefend-supply-chain", "Supply chain · Artifact provenance", "Which releases contain the disputed dependency?"],
+    ["opendefend-incident-response", "IR · Response handoff", "What needs escalation, preservation or owner approval?"],
+    ["opendefend-finding-validation", "Findings · Evidence validation", "Which findings survive independent evidence review?"],
+    ["opendefend-purple-report", "Purple team · Control review", "Which exercise outcomes are supported by evidence?"],
   ]
   function findings(data,hash){
     const valid=s=>typeof s==='string'&&s.trim()

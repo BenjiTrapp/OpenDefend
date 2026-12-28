@@ -113,7 +113,7 @@ In Codex, mention `$opendefend` directly or pass the slash command through the l
 bin/opendefend-start --client codex --run '/opendefend What should a handoff contain?'
 ```
 
-In **AI Analyst → Analyst arsenal**, choose automatic routing or one of fifteen specialists. [See the skill directory](docs/reference.md#skills-and-tests). To request a specific review in a client, use a command like the following.
+In **AI Analyst → Analyst arsenal**, choose automatic routing or one of twenty-one specialists. [Try six defensive reviews](docs/defensive-reviews.md) covering ATT&CK, telemetry, release provenance, incident response, finding validation and purple-team reports. [See the skill directory](docs/reference.md#skills-and-tests). To request a specific review in a client, use a command like the following.
 
 ```text
 /opendefend $opendefend-reversing-review Compare the supplied Ghidra and TDC evidence.

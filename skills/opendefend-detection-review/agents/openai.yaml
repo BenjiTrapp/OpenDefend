@@ -1,0 +1,4 @@
+interface:
+  display_name: "Detection · Telemetry review"
+  short_description: "Where did the evidence stop reaching the alert pipeline"
+  default_prompt: "Use $opendefend-detection-review to review the supplied evidence. Where did the evidence stop reaching the alert pipeline?"
