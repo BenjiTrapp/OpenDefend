@@ -16,6 +16,12 @@ SKILLS = ('opendefend', 'opendefend-bloodhound-quality', 'opendefend-bloodhound-
           'opendefend-reversing-functions',
           'opendefend-reversing-lift',
           'opendefend-reversing-review',
+          'opendefend-attack-mapping',
+          'opendefend-detection-review',
+          'opendefend-supply-chain',
+          'opendefend-incident-response',
+          'opendefend-finding-validation',
+          'opendefend-purple-report',
           )
 
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Purple team · Control review"
+  short_description: "Which exercise outcomes are supported by evidence"
+  default_prompt: "Use $opendefend-purple-report to review the supplied evidence. Which exercise outcomes are supported by evidence?"

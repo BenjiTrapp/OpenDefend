@@ -1,0 +1,4 @@
+interface:
+  display_name: "Findings · Evidence validation"
+  short_description: "Which findings survive independent evidence review"
+  default_prompt: "Use $opendefend-finding-validation to review the supplied evidence. Which findings survive independent evidence review?"

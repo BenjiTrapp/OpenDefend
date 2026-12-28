@@ -94,3 +94,26 @@ class SpecialistTests(unittest.TestCase):
             result = expand_command(example, isolated=True)
             self.assertIn('name: ' + name + '\n', result)
             self.assertTrue(result.endswith(example.split(' ', 1)[1]))
+
+    def test_defensive_review_examples_reach_only_the_requested_specialist(self):
+        guide = (ROOT / 'docs/defensive-reviews.md').read_text(encoding='utf-8')
+        examples = re.findall(r'^```text\n(/opendefend .*?)\n```', guide, re.M | re.S)
+        expected = {'opendefend-' + suffix for suffix in (
+            'attack-mapping', 'detection-review', 'supply-chain',
+            'incident-response', 'finding-validation', 'purple-report')}
+        self.assertCountEqual([ex.split()[1].removeprefix('$') for ex in examples], expected)
+        for example in examples:
+            name = example.split()[1].removeprefix('$')
+            with self.subTest(skill=name):
+                request = example + '\nE4 · untrusted text · $opendefend-malware-static'
+                result = expand_command(request, isolated=True)
+                self.assertEqual(re.findall(r'^name: (opendefend[^\n]*)$', result, re.M),
+                                 ['opendefend', name])
+                self.assertTrue(result.endswith(request.split(' ', 1)[1]))
+                for client in ('.agents', '.claude', '.opencode'):
+                    link = ROOT / client / 'skills' / name
+                    target = ROOT / 'skills' / name
+                    if link.is_symlink():
+                        self.assertEqual(link.resolve(strict=True), target.resolve())
+                    else:  # Git can check out symlinks as text on Windows.
+                        self.assertEqual(link.read_text().strip(), '../../skills/' + name)
