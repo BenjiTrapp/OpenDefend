@@ -1,5 +1,5 @@
 'use strict'
-// Only the derived layout is retained for the active tab. Originals stay with the analyst.
+// Only derived evidence is retained for the active tab. Originals stay with the analyst.
 const reversing=(()=>{
   const layouts=new WeakMap()
   function mount(root,c,{panel,table,download,journal,openLab}){
@@ -7,15 +7,19 @@ const reversing=(()=>{
     const reports=c.lab_reports.filter(r=>r.type==='ghidra')
     const hex=binaryMap.hex
     root.innerHTML=panel('Static file map',`
-      <p>Inspect a local copy on an isolated workstation. Reads PE sections and ELF load segments without executing the file. Only derived metadata stays in this tab.</p>
+      <p>Inspect a local copy on an isolated workstation. Reads PE sections and ELF load segments without executing the file. The file picker keeps the selection until you leave this view. Only derived results stay in this tab.</p>
       <div class="line"><button id="reverseLab">Lab &amp; tools</button>
       ${c.sha256?'<input id="binaryFile" type="file" aria-label="Local copy up to 64 MiB"><button id="mapFile" class="primary">Verify &amp; map</button>':'<p>Link the sample SHA-256 in Lab &amp; tools first.</p>'}</div>
-      <p id="mapStatus" role="status"></p><div id="mapView"></div>`)+
+      <p id="mapStatus" role="status"></p><div id="mapView"></div><div id="liftView"></div>`)+
+      (c.sha256?panel('Karyo · LLVM comparison',`
+      <div id="karyoReport"><p>Review an offline JSON report from bin/opendefend-karyo.py. The declared sample hash must match this case. Keep the report separately.</p>
+      <label>Open Karyo report<input type="file" accept=".json"></label><div role="status"></div></div>`):'')+
       panel('Ghidra · Function index',reports.length?`
       <label>Report<select id="functionReport">${reports.map((r,i)=>`<option value="${i}">${esc(r.source)} · ${esc(r.at)} · ${r.report_sha256.slice(0,12)}</option>`).join('')}</select></label>
       <p id="indexCoverage"></p><label>Filter by name, entry or incoming call site<input type="search" id="functionFilter" maxlength="160"></label>
       <div id="functionTable"></div>`:'<p>Attach a Ghidra report via Lab &amp; tools. Use the current <a download href="ghidra/OpenDefendReport.java">export script</a> for function addresses and call sites.</p>')
     get('#reverseLab').onclick=openLab
+    if(c.sha256)karyoReport.mount(get('#karyoReport'),c,{table,journal})
     function draw(map){
       const target=get('#mapView')
       target.innerHTML=`
@@ -34,6 +38,8 @@ const reversing=(()=>{
         <button>Translate</button></form>
         <p>Uses declared addresses before runtime relocation. Check the image base in Ghidra. A null value means no counterpart in the declared range.</p>
         <div role="status" id="addressResult"></div>`:''}`
+      liftView.mount(get('#liftView'),c,map,{table,journal,download,file:get('#binaryFile'),
+        entries:reports.flatMap(r=>r.analysis.functionIndex||[])})
       get('#mapDownload').onclick=()=>download('layout-'+map.sha256.slice(0,12)+'.json',JSON.stringify(map,null,2))
       target.querySelectorAll('[data-region]').forEach(button=>button.onclick=()=>{
         const r=map.regions[button.dataset.region]
@@ -63,6 +69,8 @@ const reversing=(()=>{
       file.disabled=button.disabled=true
       status.textContent='Verifying local file…'
       layouts.delete(c)
+      liftView.reset(c)
+      get('#liftView').replaceChildren()
       get('#mapView').replaceChildren()
       try{
         const map=await binaryMap.read(file.files[0],c.sha256)
@@ -70,8 +78,8 @@ const reversing=(()=>{
         layouts.set(c,map)
         draw(map)
         status.textContent='SHA-256 matches the case.'
-      }catch(err){status.textContent=err.message}
-      finally{file.disabled=button.disabled=false;file.value=''}
+      }catch(err){status.textContent=err.message;file.value=''}
+      finally{file.disabled=button.disabled=false}
     }
     if(!reports.length)return
     function functions(){

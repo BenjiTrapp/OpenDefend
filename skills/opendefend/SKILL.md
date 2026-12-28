@@ -30,6 +30,7 @@ If the request starts with a registered specialist name (optionally prefixed by 
 - `opendefend-lolbin` — Triage one suspected LOLBin or renamed utility. Verify binary provenance, parentage, identity, arguments and effects against peer activity and approved software.
 - `opendefend-gtfobins` — Assess potential GTFOBin or GTFOBins activity in Linux auditd, sudo, journald and endpoint records. Reconstruct execution, user context and verified side effects.
 - `opendefend-reversing-functions` — Review Ghidra or REA function indexes and static call references to document program behavior.
+- `opendefend-reversing-lift` — Review static PE control flow, constant propagation and offline Karyo LLVM comparisons for malware triage.
 - `opendefend-reversing-review` — Reconcile conflicting findings across REVA, Ghidra, REA and TDC exports for the same sample.
 
 ### Choosing an evidence review

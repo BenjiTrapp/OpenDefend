@@ -112,14 +112,17 @@ const binaryMap=(()=>{
     }
     return matches
   }
-  async function read(file,expected){
+  async function verified(file,expected){
     if(!file||!file.size||file.size>64*1024*1024)throw Error('Select a non-empty file up to 64 MiB.')
     const buffer=await file.arrayBuffer()
     const hash=await globalThis.crypto.subtle.digest('SHA-256',buffer)
     const sha256=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
     if(expected&&expected!==sha256)throw Error('File hash differs from the case SHA-256.')
-    return {sha256,at:new Date().toISOString(),...inspect(buffer)}
+    return {buffer,map:{sha256,at:new Date().toISOString(),...inspect(buffer)}}
   }
-  return {inspect,translate,read,hex,entropy}
+  async function read(file,expected){
+    return (await verified(file,expected)).map
+  }
+  return {inspect,translate,verified,read,hex,entropy}
 })()
 if(typeof module!=='undefined')module.exports=binaryMap

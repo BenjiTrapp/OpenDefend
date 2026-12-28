@@ -42,6 +42,10 @@ Ghidra 12.2 identifies a call at `0x1400010CE` from the entry function to `0x140
 
 [Function index](docs/nightshift/ghidra.json) · [Case with journal and TDC screenshot](docs/nightshift/case.json)
 
+### Compare the static control flow
+
+In **Reversing**, select the verified PE copy and enter the preferred function VA in **Static PE lift**. Choose **Lift & compare** to see which branches can be resolved and where analysis stops. Export both views or prepare a journal entry. The [static lifting guide](docs/static-lift.md) covers the offline CLI and optional LLVM comparisons from [Karyo](https://github.com/eversinc33/Karyo).
+
 ### 3. Check permissions in the workflow canvas
 
 The **Static file review** workflow counts the PE headers as a separate region. That explains why the chart shows four regions for a three-section executable.

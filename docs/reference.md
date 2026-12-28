@@ -38,6 +38,7 @@ Select **Lab & evidence → Reversing**. Link the sample SHA-256 in **Lab & tool
 
 - **Static file map** lists PE32/PE32+ sections or ELF32/ELF64 load segments, file ranges, virtual addresses, declared permissions, entry point and Shannon entropy. High entropy and writable executable regions are review cues only. Unrecognized formats still get a file-wide entropy measurement.
 - **Address lookup** accepts hexadecimal VA, file offset and, for PE, RVA. It shows every matching declared range. A memory-only region has no file offset. Verify relocation and the Ghidra image base before comparing addresses. Truncated tables, unsupported counts and invalid file ranges may prevent mapping.
+- [**Static PE lift and Karyo**](static-lift.md) compares bounded x86/x64 control flow and imports optional offline LLVM reports. Save the original comparison separately and review any journal summary.
 - **Ghidra function index** requires a report from the current [Ghidra script](../web/ghidra/OpenDefendReport.java). Existing reports remain usable. Filter by function name, entry or incoming call site. A value such as `00000004 in 00000000` shows the call address followed by the containing function entry. The exporter reads up to 500 functions and 8 call sites among the first 64 references to each entry. Indirect calls may be absent.
 - **Review** prepares a journal draft for the selected region or function. Check the observation, enter the analyst and tool version, then record it. The draft is temporary until saved. Keep production and lab conclusions separate.
 
@@ -327,6 +328,7 @@ Review the [CSIRT skill](../skills/opendefend/SKILL.md), [BloodHound coverage sk
 | [LOLBin · Process identity](../skills/opendefend-lolbin/SKILL.md) | Is this the expected binary in its expected context? |
 | [GTFOBins · Linux audit](../skills/opendefend-gtfobins/SKILL.md) | Which Unix tool actions and privilege changes succeeded? |
 | [Reversing · Function evidence](../skills/opendefend-reversing-functions/SKILL.md) | Which call references support the proposed function role? |
+| [Reversing · Static lift](../skills/opendefend-reversing-lift/SKILL.md) | Which conditions can be resolved from the supplied static evidence, and which paths remain open? |
 | [Reversing · Cross-tool review](../skills/opendefend-reversing-review/SKILL.md) | Where do the tools disagree and which claims can be retained? |
 
 See [Malware analysis and living off the land](malware-and-lotl.md) for example inputs, expected decisions and source documentation.

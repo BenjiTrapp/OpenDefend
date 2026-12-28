@@ -1,0 +1,26 @@
+#!/usr/bin/env node
+'use strict'
+// Offline, read-only counterpart to Reversing → Static PE lift.
+const {open,constants}=require('node:fs/promises')
+const {review}=require('../web/lift')
+async function main([sha256,path,address,budget,...extra]){
+  if(!path||extra.length||!/^([a-f0-9]{64})$/i.test(sha256)){
+    throw Error('Usage: bin/opendefend-lift SHA256 FILE [HEX_VA [LIMIT]]')
+  }
+  const handle=await open(path,constants.O_RDONLY|constants.O_NONBLOCK|constants.O_NOFOLLOW)
+  try{
+    const stat=await handle.stat()
+    if(!stat.isFile()||stat.size<1||stat.size>64*1024*1024)throw Error('Expected a regular file up to 64 MiB.')
+    const data=Buffer.alloc(stat.size)
+    let offset=0
+    while(offset<data.length){
+      const {bytesRead}=await handle.read(data,offset,data.length-offset,offset)
+      if(!bytesRead)throw Error('File changed during read.')
+      offset+=bytesRead
+    }
+    if((await handle.stat()).size!==stat.size)throw Error('File changed during read.')
+    const result=await review(new Blob([data]),sha256.toLowerCase(),address,budget===undefined?undefined:Number(budget))
+    console.log(JSON.stringify(result,null,2))
+  }finally{await handle.close()}
+}
+main(process.argv.slice(2)).catch(error=>{console.error(error.message);process.exitCode=1})

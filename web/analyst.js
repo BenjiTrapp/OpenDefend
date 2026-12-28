@@ -15,6 +15,7 @@ const analyst=(()=>{
     ["opendefend-lolbin", "LOLBin · Process identity", "Is this the expected binary in its expected context?"],
     ["opendefend-gtfobins", "GTFOBins · Linux audit", "Which Unix tool actions and privilege changes succeeded?"],
     ["opendefend-reversing-functions", "Reversing · Function evidence", "Which call references support the proposed function role?"],
+    ["opendefend-reversing-lift", "Reversing · Static lift", "Which conditions can be resolved from the supplied static evidence, and which paths remain open?"],
     ["opendefend-reversing-review", "Reversing · Cross-tool review", "Where do the tools disagree and which claims can be retained?"],
   ]
   function findings(data,hash){
